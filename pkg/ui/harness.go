@@ -119,6 +119,12 @@ func (h *Harness) Step(dtMs float32) {
 	h.settle()
 }
 
+// Hit returns the production hit-test result at a logical screen point.
+// It does not dispatch input or change state.
+func (h *Harness) Hit(x, y float32) *Query {
+	return &Query{rn: h.g.interactiveHit(x, y), h: h}
+}
+
 // ClickAt hit-tests at a screen point (logical px) and fires the nearest
 // onClick up the chain, exactly like a real left-click. Returns whether a
 // handler fired.

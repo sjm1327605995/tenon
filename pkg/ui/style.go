@@ -1,35 +1,10 @@
 package ui
 
-import (
-	"math"
-
-	"github.com/sjm1327605995/tenon/yoga"
-)
+import "github.com/sjm1327605995/tenon/yoga"
 
 // StyleProps 汇聚布局与外观属性，映射到 yoga 与绘制。
-// 尺寸类字段用 NaN 表示“未设置/auto”，以区分显式的 0。
 type StyleProps struct {
-	width, height          float32
-	widthPct, heightPct    float32 // 百分比尺寸（相对父容器/视口），NaN 表示未设置
-	minW, minH, maxW, maxH float32
-
-	padT, padR, padB, padL float32
-	marT, marR, marB, marL float32
-
-	gap    float32
-	grow   float32
-	shrink float32
-
-	dir     yoga.FlexDirection
-	align   yoga.Align
-	justify yoga.Justify
-	wrap    yoga.Wrap
-	content yoga.Align // align-content：多行时行与行之间怎么排（仅换行时有意义）
-	hasDir  bool
-	hasAl   bool
-	hasJu   bool
-	hasWrap bool
-	hasCont bool
+	layout layoutStyle
 
 	bg          Color
 	gradFrom    Color
@@ -45,9 +20,7 @@ type StyleProps struct {
 	imgGray     float32
 
 	// 定位
-	absolute               bool
-	posT, posR, posB, posL float32
-	zIndex                 int // 绘制/命中的层叠顺序（见 ZIndex）
+	zIndex int // 绘制/命中的层叠顺序（见 ZIndex）
 
 	opacity float32
 
@@ -87,91 +60,10 @@ type StyleProps struct {
 type StyleOpt func(*StyleProps)
 
 func newStyleProps() StyleProps {
-	n := float32(math.NaN())
-	return StyleProps{
-		width: n, height: n, widthPct: n, heightPct: n,
-		minW: n, minH: n, maxW: n, maxH: n,
-		posT: n, posR: n, posB: n, posL: n,
-		opacity: 1, scale: 1, scaleY: 1,
-	}
+	s := StyleProps{opacity: 1, scale: 1, scaleY: 1}
+	s.layout.dimensions = [yoga.DimensionCount]Length{Auto(), Auto()}
+	return s
 }
-
-func isNaN(f float32) bool { return f != f }
-
-// ---- 尺寸 ----
-
-func Width(v float32) StyleOpt  { return func(s *StyleProps) { s.width = v } }
-func Height(v float32) StyleOpt { return func(s *StyleProps) { s.height = v } }
-
-// WidthPct/HeightPct 按父容器（根为视口）的百分比设定尺寸，随窗口自适应。
-func WidthPct(v float32) StyleOpt  { return func(s *StyleProps) { s.widthPct = v } }
-func HeightPct(v float32) StyleOpt { return func(s *StyleProps) { s.heightPct = v } }
-
-// Fill 让元素填满父容器（根为视口），窗口缩放时自适应。
-func Fill(s *StyleProps)           { s.widthPct, s.heightPct = 100, 100 }
-func MinWidth(v float32) StyleOpt  { return func(s *StyleProps) { s.minW = v } }
-func MinHeight(v float32) StyleOpt { return func(s *StyleProps) { s.minH = v } }
-func MaxWidth(v float32) StyleOpt  { return func(s *StyleProps) { s.maxW = v } }
-func MaxHeight(v float32) StyleOpt { return func(s *StyleProps) { s.maxH = v } }
-
-// ---- 间距 ----
-
-func Padding(v float32) StyleOpt {
-	return func(s *StyleProps) { s.padT, s.padR, s.padB, s.padL = v, v, v, v }
-}
-func PaddingXY(h, v float32) StyleOpt {
-	return func(s *StyleProps) { s.padL, s.padR, s.padT, s.padB = h, h, v, v }
-}
-func Margin(v float32) StyleOpt {
-	return func(s *StyleProps) { s.marT, s.marR, s.marB, s.marL = v, v, v, v }
-}
-func MarginXY(h, v float32) StyleOpt {
-	return func(s *StyleProps) { s.marL, s.marR, s.marT, s.marB = h, h, v, v }
-}
-func Gap(v float32) StyleOpt { return func(s *StyleProps) { s.gap = v } }
-
-// ---- flex ----
-
-func Grow(v float32) StyleOpt   { return func(s *StyleProps) { s.grow = v } }
-func Shrink(v float32) StyleOpt { return func(s *StyleProps) { s.shrink = v } }
-
-func Row(s *StyleProps)    { s.dir, s.hasDir = yoga.FlexDirectionRow, true }
-func Column(s *StyleProps) { s.dir, s.hasDir = yoga.FlexDirectionColumn, true }
-
-func ItemsStart(s *StyleProps)  { s.align, s.hasAl = yoga.AlignFlexStart, true }
-func ItemsCenter(s *StyleProps) { s.align, s.hasAl = yoga.AlignCenter, true }
-func ItemsEnd(s *StyleProps)    { s.align, s.hasAl = yoga.AlignFlexEnd, true }
-
-func JustifyStart(s *StyleProps)   { s.justify, s.hasJu = yoga.JustifyFlexStart, true }
-func JustifyCenter(s *StyleProps)  { s.justify, s.hasJu = yoga.JustifyCenter, true }
-func JustifyEnd(s *StyleProps)     { s.justify, s.hasJu = yoga.JustifyFlexEnd, true }
-func JustifyBetween(s *StyleProps) { s.justify, s.hasJu = yoga.JustifySpaceBetween, true }
-
-// ---- 换行（flex-wrap）----
-//
-// 默认不换行：子元素挤在一行里被压缩。Wrap 让放不下的子元素折到下一行，
-// 用于图片墙、标签云、卡组编辑器一类「装得下多少算多少」的布局。
-
-// Wrap 允许子元素折行（flex-wrap: wrap）。
-func Wrap(s *StyleProps) { s.wrap, s.hasWrap = yoga.WrapWrap, true }
-
-// WrapReverse 折行且交叉轴方向翻转（flex-wrap: wrap-reverse）：新行往上/往左堆。
-func WrapReverse(s *StyleProps) { s.wrap, s.hasWrap = yoga.WrapWrapReverse, true }
-
-// NoWrap 显式禁止折行（flex-wrap: nowrap），即默认值。
-func NoWrap(s *StyleProps) { s.wrap, s.hasWrap = yoga.WrapNoWrap, true }
-
-// ---- 多行的对齐（align-content）----
-//
-// 只在换行后有多行时才有意义：它管的是「行与行」在交叉轴上怎么排，
-// 而 ItemsCenter 那组（align-items）管的是「一行内的子元素」怎么对齐。
-
-func ContentStart(s *StyleProps)   { s.content, s.hasCont = yoga.AlignFlexStart, true }
-func ContentCenter(s *StyleProps)  { s.content, s.hasCont = yoga.AlignCenter, true }
-func ContentEnd(s *StyleProps)     { s.content, s.hasCont = yoga.AlignFlexEnd, true }
-func ContentStretch(s *StyleProps) { s.content, s.hasCont = yoga.AlignStretch, true }
-func ContentBetween(s *StyleProps) { s.content, s.hasCont = yoga.AlignSpaceBetween, true }
-func ContentAround(s *StyleProps)  { s.content, s.hasCont = yoga.AlignSpaceAround, true }
 
 // ---- 外观 ----
 
@@ -220,11 +112,14 @@ func CutCorner(v float32) StyleOpt {
 }
 
 func Border(w float32, c Color) StyleOpt {
-	return func(s *StyleProps) { s.borderW, s.borderColor = w, c }
+	return func(s *StyleProps) {
+		s.borderW, s.borderColor = w, c
+		BorderAt(yoga.EdgeAll, Px(w))(s)
+	}
 }
 
 // Clip 裁剪超出自身边界的子内容（overflow: hidden）。
-func Clip(s *StyleProps) { s.clip = true }
+func Clip(s *StyleProps) { Overflow(yoga.OverflowHidden)(s) }
 
 // Opacity 设置不透明度（0..1）。叶子节点作用于自身；有子节点时作为整组透明度。
 func Opacity(v float32) StyleOpt { return func(s *StyleProps) { s.opacity = v } }
@@ -308,11 +203,11 @@ func Animated(s *StyleProps) { s.animateLayout = true }
 func ZIndex(v int) StyleOpt { return func(s *StyleProps) { s.zIndex = v } }
 
 // Absolute 使元素脱离流，按 Top/Left/Right/Bottom 相对父容器定位。
-func Absolute(s *StyleProps)    { s.absolute = true }
-func Top(v float32) StyleOpt    { return func(s *StyleProps) { s.posT = v } }
-func Right(v float32) StyleOpt  { return func(s *StyleProps) { s.posR = v } }
-func Bottom(v float32) StyleOpt { return func(s *StyleProps) { s.posB = v } }
-func Left(v float32) StyleOpt   { return func(s *StyleProps) { s.posL = v } }
+func Absolute(s *StyleProps)    { PositionType(yoga.PositionTypeAbsolute)(s) }
+func Top(v float32) StyleOpt    { return Inset(yoga.EdgeTop, Px(v)) }
+func Right(v float32) StyleOpt  { return Inset(yoga.EdgeRight, Px(v)) }
+func Bottom(v float32) StyleOpt { return Inset(yoga.EdgeBottom, Px(v)) }
+func Left(v float32) StyleOpt   { return Inset(yoga.EdgeLeft, Px(v)) }
 
 // ---- 文本 ----
 

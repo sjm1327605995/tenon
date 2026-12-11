@@ -127,7 +127,9 @@ func (g *gioInput) filters() []event.Filter {
 	return fs
 }
 
-// gioProcessInput 排空本帧队列并更新 gioIn。返回是否收到过任何事件（用于判断是否需重绘）。
+// gioProcessInput 排空本帧队列并更新 gioIn。返回输入是否可能影响画面。
+// 纯 pointer.Move 只更新坐标和命中状态；真实 hover 变化会经组件 dirty 自行标脏，
+// 不应让静态文档在每次鼠标移动时重建整帧绘制缓存。
 func (g *gioInput) process(src interface {
 	Event(...event.Filter) (event.Event, bool)
 }) bool {
@@ -138,7 +140,6 @@ func (g *gioInput) process(src interface {
 		if !ok {
 			break
 		}
-		changed = true
 		switch ev := ev.(type) {
 		case pointer.Event:
 			debugPointer(ev)
@@ -146,10 +147,12 @@ func (g *gioInput) process(src interface {
 			g.mods = ev.Modifiers
 			switch ev.Kind {
 			case pointer.Scroll:
+				changed = true
 				// gio 的 Scroll 已经是物理像素，原样透传（inputSource 的契约即为物理像素）。
 				g.wheelX += ev.Scroll.X
 				g.wheelY += ev.Scroll.Y
 			case pointer.Press:
+				changed = true
 				if ev.Buttons&pointer.ButtonPrimary != 0 && !g.btnDown[btnLeft] {
 					g.btnJust[btnLeft] = true
 				}
@@ -157,12 +160,15 @@ func (g *gioInput) process(src interface {
 					g.btnJust[btnRight] = true
 				}
 				g.setButtons(ev.Buttons)
-			case pointer.Release, pointer.Drag:
+			case pointer.Release, pointer.Drag, pointer.Cancel:
+				changed = true
 				g.setButtons(ev.Buttons)
 			case pointer.Move:
+				changed = ev.Buttons != 0
 				g.setButtons(ev.Buttons)
 			}
 		case key.Event:
+			changed = true
 			g.mods = ev.Modifiers
 			k, ok := gioKeyName[ev.Name]
 			switch {
@@ -179,21 +185,27 @@ func (g *gioInput) process(src interface {
 				g.keyDown[k] = false
 			}
 		case key.EditEvent:
+			changed = true
 			// 必须按 Range 替换：组字过程中输入法反复用新串替换上一次的区间
 			// （"s" -> 用 "shi" 替换 [0,1)）。当成追加会写出 "sshi"。
 			g.edits = append(g.edits, gioEdit{rng: ev.Range, text: ev.Text})
 		case key.FocusEvent:
+			changed = true
 			g.focused = ev.Focus
 		case key.SnippetEvent: // 输入法索要上下文文本，本帧稍后回它
+			changed = true
 			r := key.Range(ev)
 			g.snippetReq = &r
 		case key.SelectionEvent:
+			changed = true
 			r := key.Range(ev)
 			g.selEvt = &r
 		case key.CompositionEvent: // 组字区间（预编辑），用于下划线显示
+			changed = true
 			r := key.Range(ev)
 			g.composeEvt = &r
 		case transfer.DataEvent: // 系统剪贴板读回的文本
+			changed = true
 			if ev.Type == gioClipMime {
 				if rc := ev.Open(); rc != nil {
 					b, err := io.ReadAll(rc)

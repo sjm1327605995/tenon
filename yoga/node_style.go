@@ -99,6 +99,9 @@ func (n *Node) StyleSetOverflow(overflow Overflow) {
 	}
 }
 
+// StyleGetOverflow returns the configured overflow behavior.
+func (n *Node) StyleGetOverflow() Overflow { return n.getStyle().overflow() }
+
 // StyleSetDisplay
 func (n *Node) StyleSetDisplay(display Display) {
 	previous := n.getStyle().display()

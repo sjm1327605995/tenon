@@ -121,7 +121,7 @@ func (c Checkbox) Build() *ui.Node {
 // Switch describes a controlled, themed switch using the same fields as Checkbox.
 type Switch Checkbox
 
-// Build creates an animated switch using the existing component lifecycle.
+// Build creates a controlled switch using the existing component lifecycle.
 func (s Switch) Build() *ui.Node {
 	return finish(shadcn.Switch(shadcn.SwitchProps{
 		Checked: s.Checked, Disabled: s.Disabled, OnChange: s.OnChange,

@@ -1,0 +1,356 @@
+[
+  {
+    "category": "Form",
+    "name": "Button",
+    "description": "六种变体、四种尺寸，支持悬停、按压、禁用和键盘激活。",
+    "code": "shadcn.Button(shadcn.ButtonProps{\n    Variant: shadcn.Default,\n    Size: shadcn.SizeDefault,\n    OnClick: func() { fmt.Println(\"clicked\") },\n}, ui.Text(\"Continue\"))"
+  },
+  {
+    "category": "Form",
+    "name": "ButtonGroup",
+    "description": "相连的分段按钮组，适用于周期和视图切换。",
+    "code": "shadcn.ButtonGroup([]shadcn.ButtonGroupItem{\n    {Label: \"Day\", Active: true},\n    {Label: \"Week\"}, {Label: \"Month\"},\n})"
+  },
+  {
+    "category": "Form",
+    "name": "Input",
+    "description": "受控单行输入，支持占位、IME、选区、剪贴板与禁用。",
+    "code": "shadcn.Input(shadcn.InputProps{\n    Value: email,\n    Placeholder: \"you@example.com\",\n    OnChange: setEmail,\n})"
+  },
+  {
+    "category": "Form",
+    "name": "Textarea",
+    "description": "自动折行的受控多行输入，支持行数配置。",
+    "code": "shadcn.Textarea(shadcn.TextareaProps{\n    Value: bio, OnChange: setBio,\n    Placeholder: \"About you\", Rows: 4,\n})"
+  },
+  {
+    "category": "Form",
+    "name": "InputGroup",
+    "description": "带前后图标、文本或快捷键的输入组合。",
+    "code": "shadcn.InputGroup(shadcn.InputGroupProps{\n    Leading: icons.Icon(\"search\", 16),\n    Trailing: shadcn.Kbd(\"Ctrl+K\"),\n    Placeholder: \"Search…\",\n})"
+  },
+  {
+    "category": "Form",
+    "name": "InputOTP",
+    "description": "分段数字验证码输入，自动限制长度与字符。",
+    "code": "shadcn.InputOTP(shadcn.InputOTPProps{\n    Length: 6, Value: code, OnChange: setCode,\n})"
+  },
+  {
+    "category": "Form",
+    "name": "Label",
+    "description": "表单标签，支持静态字符串和响应式文本。",
+    "code": "shadcn.Label(\"Email\")"
+  },
+  {
+    "category": "Form",
+    "name": "Field",
+    "description": "组合标签、控件、辅助说明和校验错误。",
+    "code": "shadcn.Field(shadcn.FieldProps{\n    Label: \"Display name\",\n    Description: \"Shown on your public profile.\",\n}, shadcn.Input(shadcn.InputProps{Bind: name}))"
+  },
+  {
+    "category": "Form",
+    "name": "Form",
+    "description": "声明字段与校验规则，统一收集提交值。",
+    "code": "shadcn.Form(shadcn.FormProps{\n    Fields: []shadcn.FormField{{\n        Name: \"email\", Label: \"Email\",\n        Validate: validateEmail,\n        Control: func(v string, set func(string)) *ui.Node {\n            return shadcn.Input(shadcn.InputProps{Value: v, OnChange: set})\n        },\n    }},\n    OnSubmit: func(values map[string]string) { save(values) },\n})"
+  },
+  {
+    "category": "Form",
+    "name": "Checkbox",
+    "description": "受控复选框，包含选择语义和禁用行为。",
+    "code": "shadcn.Checkbox(shadcn.CheckboxProps{\n    Checked: accepted, OnChange: setAccepted,\n})"
+  },
+  {
+    "category": "Form",
+    "name": "Switch",
+    "description": "受控开关，立即反馈选中状态。",
+    "code": "shadcn.Switch(shadcn.SwitchProps{\n    Checked: enabled, OnChange: setEnabled,\n})"
+  },
+  {
+    "category": "Form",
+    "name": "RadioGroup",
+    "description": "基于字符串选项的受控单选组。",
+    "code": "shadcn.RadioGroup(shadcn.RadioGroupProps{\n    Options: []string{\"Light\", \"Dark\"},\n    Value: mode, OnChange: setMode,\n})"
+  },
+  {
+    "category": "Form",
+    "name": "Slider",
+    "description": "支持指针拖动的范围输入。",
+    "code": "shadcn.Slider(shadcn.SliderProps{\n    Min: 0, Max: 100, Value: volume, OnChange: setVolume,\n})"
+  },
+  {
+    "category": "Form",
+    "name": "Select",
+    "description": "受控下拉选择，长列表滚动并自动保持在视口内。",
+    "code": "shadcn.Select(shadcn.SelectProps{\n    Options: []string{\"Go\", \"Rust\", \"TypeScript\"},\n    Value: language, OnChange: setLanguage,\n})"
+  },
+  {
+    "category": "Form",
+    "name": "Combobox",
+    "description": "可搜索选项与受控选择的组合。",
+    "code": "shadcn.Combobox(shadcn.ComboboxProps{\n    Options: options, Value: selected,\n    Placeholder: \"Search…\", OnChange: setSelected,\n})"
+  },
+  {
+    "category": "Form",
+    "name": "Toggle",
+    "description": "带选中状态的按压切换按钮。",
+    "code": "shadcn.Toggle(shadcn.ToggleProps{\n    Pressed: bold, OnChange: setBold,\n}, icons.Icon(\"bold\", 16))"
+  },
+  {
+    "category": "Form",
+    "name": "ToggleGroup",
+    "description": "单选分段切换组，带选择语义。",
+    "code": "shadcn.ToggleGroup(shadcn.ToggleGroupProps{\n    Options: []string{\"Left\", \"Center\", \"Right\"},\n    Value: align, OnChange: setAlign,\n})"
+  },
+  {
+    "category": "Form",
+    "name": "Calendar",
+    "description": "月份切换与日期选择网格。",
+    "code": "shadcn.Calendar(shadcn.CalendarProps{\n    Value: date, OnChange: setDate,\n})"
+  },
+  {
+    "category": "Form",
+    "name": "DatePicker",
+    "description": "输入触发器与日历浮层组合。",
+    "code": "shadcn.DatePicker(shadcn.DatePickerProps{\n    Value: date, Placeholder: \"Pick a date\", OnChange: setDate,\n})"
+  },
+  {
+    "category": "Layout",
+    "name": "Card",
+    "description": "Header、Title、Description、Content 和 Footer 的组合容器。",
+    "code": "shadcn.Card(\n    shadcn.CardHeader(shadcn.CardTitle(\"Profile\")),\n    shadcn.CardContent(ui.Text(\"Content\")),\n    shadcn.CardFooter(shadcn.TextButton(\"Save\", save)),\n)"
+  },
+  {
+    "category": "Layout",
+    "name": "AspectRatio",
+    "description": "保持固定宽高比的内容容器。",
+    "code": "shadcn.AspectRatio(640, 16.0/9.0, content)"
+  },
+  {
+    "category": "Layout",
+    "name": "ScrollArea",
+    "description": "固定高度滚动区域，复用键盘可见性与滚轮行为。",
+    "code": "shadcn.ScrollArea(320, ui.VStack(12, rows...))"
+  },
+  {
+    "category": "Layout",
+    "name": "Resizable",
+    "description": "双面板和可拖动分隔条。",
+    "code": "shadcn.Resizable(shadcn.ResizableProps{\n    Width: 720, Height: 360, Left: navigation, Right: content,\n})"
+  },
+  {
+    "category": "Layout",
+    "name": "Separator",
+    "description": "水平或垂直分隔线。",
+    "code": "shadcn.Separator(shadcn.SeparatorProps{})"
+  },
+  {
+    "category": "Layout",
+    "name": "Sidebar",
+    "description": "带分组、图标、选中项与折叠状态的应用侧栏。",
+    "code": "shadcn.Sidebar(shadcn.SidebarProps{\n    Header: ui.Text(\"Tenon\"), Groups: groups, Collapsed: collapsed,\n})"
+  },
+  {
+    "category": "Layout",
+    "name": "Item",
+    "description": "媒体、标题、描述和尾部操作组成的列表项基元。",
+    "code": "shadcn.Item(shadcn.ItemProps{\n    Media: icons.Icon(\"settings\", 20),\n    Title: \"Appearance\", Description: \"Customize the theme\",\n    OnClick: openSettings,\n})"
+  },
+  {
+    "category": "Display",
+    "name": "Badge",
+    "description": "四种语义变体的紧凑状态标签。",
+    "code": "shadcn.Badge(shadcn.BadgeProps{Variant: shadcn.BadgeSecondary}, ui.Text(\"New\"))"
+  },
+  {
+    "category": "Display",
+    "name": "Avatar",
+    "description": "文本首字母头像与固定尺寸。",
+    "code": "shadcn.Avatar(\"TN\", 44)"
+  },
+  {
+    "category": "Display",
+    "name": "Skeleton",
+    "description": "用于异步内容占位的脉冲骨架。",
+    "code": "shadcn.Skeleton(240, 18)"
+  },
+  {
+    "category": "Display",
+    "name": "Typography",
+    "description": "H1–H4、正文、Lead、Muted、引用和行内代码。",
+    "code": "ui.VStack(8,\n    shadcn.H2(\"Typography\"),\n    shadcn.Lead(\"A clear visual hierarchy.\"),\n    shadcn.P(\"Readable body text.\"),\n    shadcn.Blockquote(\"Consistent by default.\"),\n)"
+  },
+  {
+    "category": "Display",
+    "name": "Kbd",
+    "description": "单个快捷键与组合键展示。",
+    "code": "shadcn.KbdGroup(\"Ctrl\", \"K\")"
+  },
+  {
+    "category": "Display",
+    "name": "Table",
+    "description": "基础表格、行、表头和单元格组合。",
+    "code": "shadcn.Table(\n    shadcn.TableRow(shadcn.TableHead(\"Name\"), shadcn.TableHead(\"Value\")),\n    shadcn.TableRow(shadcn.TableCell(ui.Text(\"Backend\")), shadcn.TableCell(ui.Text(\"Gio\"))),\n)"
+  },
+  {
+    "category": "Display",
+    "name": "DataTable",
+    "description": "内置全局搜索、列排序和分页的数据表格。",
+    "code": "shadcn.DataTable(shadcn.DataTableProps{\n    Columns: columns, Rows: rows, Search: true, PageSize: 20,\n})"
+  },
+  {
+    "category": "Display",
+    "name": "Empty",
+    "description": "空状态图标、说明与可选操作。",
+    "code": "shadcn.Empty(shadcn.EmptyProps{\n    Icon: icons.Icon(\"inbox\", 28),\n    Title: \"No messages\", Description: \"New messages appear here.\",\n})"
+  },
+  {
+    "category": "Display",
+    "name": "BarChart",
+    "description": "轻量柱状图，复用主题颜色。",
+    "code": "shadcn.BarChart(shadcn.BarChartProps{\n    Data: values, Labels: labels, Width: 480, Height: 240,\n})"
+  },
+  {
+    "category": "Display",
+    "name": "LineChart",
+    "description": "折线图和可选面积填充。",
+    "code": "shadcn.LineChart(shadcn.LineChartProps{\n    Data: values, Width: 480, Height: 240, Area: true,\n})"
+  },
+  {
+    "category": "Display",
+    "name": "PieChart",
+    "description": "按数据比例绘制多色饼图。",
+    "code": "shadcn.PieChart(shadcn.PieChartProps{\n    Slices: slices, Size: 240,\n})"
+  },
+  {
+    "category": "Display",
+    "name": "Carousel",
+    "description": "带前后按钮和指示点的滑动内容。",
+    "code": "shadcn.Carousel(shadcn.CarouselProps{\n    Slides: slides, Width: 640, Height: 320,\n})"
+  },
+  {
+    "category": "Feedback",
+    "name": "Alert",
+    "description": "默认与危险语义的消息提醒。",
+    "code": "shadcn.Alert(shadcn.AlertProps{},\n    shadcn.AlertTitle(\"Ready\"),\n    shadcn.AlertDescription(\"Your project is ready.\"),\n)"
+  },
+  {
+    "category": "Feedback",
+    "name": "AlertDialog",
+    "description": "带取消与确认操作的模态确认框。",
+    "code": "shadcn.AlertDialog(shadcn.AlertDialogProps{\n    Open: confirmOpen, Title: \"Delete project?\",\n    OnCancel: close, OnAction: remove,\n})"
+  },
+  {
+    "category": "Feedback",
+    "name": "Dialog",
+    "description": "带焦点约束、Esc 关闭和进出场动画的模态框。",
+    "code": "shadcn.Dialog(shadcn.DialogProps{Open: open, OnClose: close},\n    shadcn.DialogTitle(\"Edit profile\"),\n    shadcn.DialogDescription(\"Update your public details.\"),\n)"
+  },
+  {
+    "category": "Feedback",
+    "name": "Drawer",
+    "description": "从底部滑入的抽屉，带抓手与焦点约束。",
+    "code": "shadcn.Drawer(shadcn.DrawerProps{Open: open, OnClose: close}, content)"
+  },
+  {
+    "category": "Feedback",
+    "name": "Sheet",
+    "description": "从左右边缘滑入的面板。",
+    "code": "shadcn.Sheet(shadcn.SheetProps{Open: open, OnClose: close},\n    shadcn.SheetTitle(\"Settings\"), content,\n)"
+  },
+  {
+    "category": "Feedback",
+    "name": "Toast",
+    "description": "全局通知与自动消退的 Toaster。",
+    "code": "// 在根节点挂载一次 shadcn.Toaster()\nshadcn.Toast(\"Saved\", \"Your changes are now live.\")\nshadcn.ToastError(\"Failed\", \"Please try again.\")"
+  },
+  {
+    "category": "Feedback",
+    "name": "Progress",
+    "description": "0 到 1 的确定进度条。",
+    "code": "shadcn.Progress(0.65)"
+  },
+  {
+    "category": "Feedback",
+    "name": "Spinner",
+    "description": "持续旋转的加载指示器。",
+    "code": "shadcn.Spinner(shadcn.SpinnerProps{Size: 24})"
+  },
+  {
+    "category": "Navigation",
+    "name": "Tabs",
+    "description": "分段标签页，支持方向键切换。",
+    "code": "shadcn.Tabs(shadcn.TabsProps{\n    Tabs: []string{\"Preview\", \"Code\"}, Active: tab, OnChange: setTab,\n})"
+  },
+  {
+    "category": "Navigation",
+    "name": "Accordion",
+    "description": "单展开折叠面板与高度动画。",
+    "code": "shadcn.Accordion([]shadcn.AccordionItemData{\n    {Title: \"Is it accessible?\", Content: []*ui.Node{ui.Text(\"Basic semantics are available.\")}},\n})"
+  },
+  {
+    "category": "Navigation",
+    "name": "Collapsible",
+    "description": "独立内容区域的展开与收起。",
+    "code": "shadcn.Collapsible(open, toggle, ui.Text(\"Show details\"), content)"
+  },
+  {
+    "category": "Navigation",
+    "name": "Breadcrumb",
+    "description": "层级路径与索引选择回调。",
+    "code": "shadcn.Breadcrumb([]string{\"Home\", \"Library\", \"Components\"}, navigate)"
+  },
+  {
+    "category": "Navigation",
+    "name": "Pagination",
+    "description": "页码、前后翻页与边界处理。",
+    "code": "shadcn.Pagination(shadcn.PaginationProps{\n    Page: page, Total: 20, OnChange: setPage,\n})"
+  },
+  {
+    "category": "Navigation",
+    "name": "NavigationMenu",
+    "description": "水平导航及下拉子菜单。",
+    "code": "shadcn.NavigationMenu([]shadcn.NavItem{\n    {Label: \"Documentation\", OnSelect: openDocs},\n})"
+  },
+  {
+    "category": "Navigation",
+    "name": "Menubar",
+    "description": "应用内多菜单栏，不是原生系统菜单。",
+    "code": "shadcn.Menubar([]shadcn.MenubarMenu{\n    {Label: \"File\", Items: fileItems},\n})"
+  },
+  {
+    "category": "Navigation",
+    "name": "ContextMenu",
+    "description": "右键触发的应用内上下文菜单。",
+    "code": "shadcn.ContextMenu(trigger, []shadcn.MenuItem{\n    {Label: \"Copy\", OnSelect: copy},\n})"
+  },
+  {
+    "category": "Navigation",
+    "name": "DropdownMenu",
+    "description": "锚定菜单、方向键与视口约束。",
+    "code": "shadcn.DropdownMenu(trigger, []shadcn.MenuItem{\n    {Label: \"Settings\", OnSelect: openSettings},\n})"
+  },
+  {
+    "category": "Navigation",
+    "name": "Command",
+    "description": "可搜索的命令面板与选项回调。",
+    "code": "shadcn.Command(shadcn.CommandProps{\n    Open: open, OnClose: close, Items: commands,\n})"
+  },
+  {
+    "category": "Overlay",
+    "name": "Popover",
+    "description": "锚定浮层、外部点击关闭和视口翻转。",
+    "code": "shadcn.Popover(ui.Text(\"Open\"), ui.Text(\"Popover content\"))"
+  },
+  {
+    "category": "Overlay",
+    "name": "Tooltip",
+    "description": "悬停提示，自动换行并避开视口边缘。",
+    "code": "shadcn.Tooltip(\"Helpful hint\", icons.Icon(\"info\", 18))"
+  },
+  {
+    "category": "Overlay",
+    "name": "HoverCard",
+    "description": "允许指针进入卡片的悬停详情。",
+    "code": "shadcn.HoverCard(ui.Text(\"@tenon\"), ui.Text(\"Declarative Go UI\"))"
+  }
+]

@@ -25,7 +25,7 @@ func main() {
 
 func writeSnapshot(output string) error {
 	var lines []string
-	for _, directory := range []string{"pkg/ui", "pkg/value", "pkg/shadcn", "pkg/decl", "pkg/router", "yoga"} {
+	for _, directory := range []string{"pkg/ui", "pkg/value", "pkg/shadcn", "pkg/decl", "pkg/router", "pkg/icons", "yoga"} {
 		entries, err := os.ReadDir(directory)
 		if err != nil {
 			return err

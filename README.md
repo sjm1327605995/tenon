@@ -9,13 +9,17 @@ A declarative GUI toolkit for Go, with composable components, reactive data bind
 
 [Quick start](#quick-start) · [API guide](#api-guide) · [Examples](#examples) · [Documentation](#documentation) · [Contributing](CONTRIBUTING.md)
 
+**Documentation app:** [GitHub Pages](https://sjm1327605995.github.io/tenon/) (after the Pages workflow is enabled) · `go run ./example/docs` — the entire documentation UI is implemented in Tenon and also built as WebAssembly.
+
 ## Features
 
 - **Composable UI** — organize layouts with `VStack` / `HStack`, then chain styles and events. Embed `ui.Component` for components with fields and lifecycle context.
 - **Reactive values** — connect `Value[T]` and `Bind[T]` directly to text and inputs. Call `Set` to synchronize consumers; extend the interfaces for custom data sources.
 - **Function components and hooks** — use `View`, `Use`, `Memo`, and state/effect/context hooks when a function is a better fit.
 - **Themed components** — forms, dialogs, menus, tables, and other shadcn/ui-style widgets, with light/dark theme tokens and keyboard interactions.
-- **Layout and rendering** — a pure-Go Yoga engine tracking version 3.2.1, Gio rendering, incremental layout, animation, virtual lists, and projected 3D scenes.
+- **Complete Yoga style API** — all Yoga 3.2.1 layout enums and length families, including RTL, logical edges, percentage constraints, `display: contents`, box sizing, `flex-basis`, and independent row/column gaps. Generic `Px` / `Pct` constructors preserve units; see the [Yoga CSS guide](docs/YOGA_CSS.md).
+- **Components and icons** — 59 documented component entries plus composition helpers, and 2181 Lucide names (including aliases) rendered as native Tenon paths.
+- **Self-hosted documentation** — the complete documentation application is written in Tenon, runs natively, and deploys to GitHub Pages as compressed WebAssembly.
 
 ## Project status
 
@@ -133,6 +137,7 @@ Run these commands from the repository root:
 | [BiDi text](example/bidi) | `go run ./example/bidi` | Hebrew, Arabic, styled RichText, and input |
 | [Gradients and filters](example/gradient) | `go run ./example/gradient` | Gradients, rounded clipping, image blur and grayscale |
 | [Versioned plugin](example/plugin) | `go run ./example/plugin` | Public plugin validation, exact versions and close/remount lifecycle without native dependencies |
+| [Documentation app](example/docs) | `go run ./example/docs` | Tenon-rendered documentation, component/icon search, themes, and live Yoga playground |
 | [Component catalog](example/catalog) | `go run ./example/catalog` | Scrollable, interactive examples of all major components |
 | [Multiple windows](example/multiwindow) | `go run ./example/multiwindow` | Independent input, IME, clipboard, and window lifecycles |
 | [3D cards](example/card3d) | `go run ./example/card3d` | Perspective, a shared camera, and projected images |
@@ -148,6 +153,7 @@ Run these commands from the repository root:
 | [`pkg/value`](pkg/value/README.md) | Extensible `Value[T]` / `Bind[T]`, static and derived values, and change/validation hooks |
 | [`pkg/shadcn`](pkg/shadcn/README.md) | Themed component library built on `pkg/ui` |
 | [`pkg/decl`](pkg/decl/README.md) | Optional struct declarations and automatic conversion at component boundaries |
+| [`pkg/icons`](pkg/icons/README.md) | Complete pinned Lucide catalog as Tenon path data |
 | [`pkg/router`](pkg/router) | Stack navigation, named routes, and route parameters |
 | [`pkg/hotreload`](pkg/hotreload) | Yaegi-based live preview and generated interpreter exports |
 | [`backend/g3n`](backend/g3n) | Optional G3N game backend in an independent Go module |

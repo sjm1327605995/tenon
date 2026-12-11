@@ -112,11 +112,13 @@ Prefer struct literals? The optional [`pkg/decl`](../decl/README.md) provides `C
 
 `Style(...StyleOpt)` carries layout and appearance. Options:
 
-- **Size**: `Width`, `Height`, `MinWidth/Height`, `MaxWidth/Height`, `WidthPct`/`HeightPct` (% of parent/viewport), `Fill` (100%×100%, window-adaptive)
-- **Spacing**: `Padding(v)`, `PaddingXY(h,v)`, `Margin`, `MarginXY`, `Gap`
-- **Flex**: `Row`, `Column`, `Grow`, `Shrink`, `ItemsStart/Center/End`, `JustifyStart/Center/End/Between`
+- **Units**: `Px[T Number]`, `Pct[T Number]`, `Auto()`, and `Unset()` form a typed `Length`; point values scale with DPI while percentages retain their Yoga unit.
+- **Size**: `Dimension`, `MinDimension`, `MaxDimension`, plus familiar `Width` / `Height` / `MinWidth` / `MaxWidthPct` and `WidthValue` / `HeightValue` helpers.
+- **Spacing and edges**: `MarginAt`, `PaddingAt`, `BorderAt`, `Inset`, and `GapAt` support all Yoga edges/gutters; `Padding`, `MarginXY`, `RowGap`, and `ColumnGap` remain convenient shorthands.
+- **Complete Flexbox**: `Direction`, `FlexDirection`, `JustifyContent`, `AlignContent`, `AlignItems`, `AlignSelf`, `FlexWrap`, `Flex`, `Grow`, `Shrink`, `FlexBasisValue`, and `AspectRatio`.
+- **Layout modes**: `PositionType`, `Overflow`, `Display`, and `BoxSizing`, including static positioning, display contents, and content-box sizing. See the [complete Yoga CSS guide](../../docs/YOGA_CSS.md).
 - **Appearance**: `Bg(Color)`, `LinearGradient(from,to,angle)`, `RadialGradient(from,to)`, `ImageBlur(radius)`, `ImageGrayscale(amount)`, `Radius`, `Border(w, Color)`, `Opacity`, `Clip`
-- **Position**: `Absolute`, `Top/Right/Bottom/Left`
+- **Position**: `Absolute`, `Relative`, `Static`, `Top/Right/Bottom/Left`, and percentage/auto values through `Inset`
 - **Transform** (around center): `Scale`, `Rotate(deg)`, `TranslateXY`
 - **Text** (inherited by descendants): `TextColor(Color)`, `FontSize`, `FontWeight(int)` / `Bold` / `Semibold` / `Medium`, `Italic`. Only one face ships (OPPOSans Medium), so bold and italic are **synthesized** — bold by stroking the glyph outline, italic by shearing it. That makes weight effectively binary: `Semibold` (600) and above look the same, and 400/500 look the same.
 - **Animation**: `Animated` (FLIP — slides to new position when its layout moves)
@@ -198,7 +200,7 @@ Ready-made controls composed from the primitives (all in package `ui`):
 |---|---|
 | `Checkbox` | `Checkbox(checked bool, onChange func(bool))` |
 | `Radio` | `Radio(selected bool, onChange func())` |
-| `Switch` | `Switch(on bool, onChange func(bool))` — animated thumb |
+| `Switch` | `Switch(on bool, onChange func(bool))` — immediate checked-state feedback |
 | `Slider` | `Slider(value, min, max float32, onChange func(float32))` — draggable |
 | `ProgressBar` | `ProgressBar(value float32)` — 0..1 |
 | `Spinner` | `Spinner(size float32, c Color)` — continuous spin (`UseElapsed`) |

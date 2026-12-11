@@ -57,7 +57,7 @@ func switchC(p SwitchProps) *ui.Node {
 		target = 1
 	}
 	// shadcn v4: track w-8 h-[1.15rem] rounded-full；thumb size-4；unchecked bg-input / checked bg-primary。
-	x := ui.UseTween(target, 140, ui.EaseOut)
+	x := target
 	st := []ui.StyleOpt{ui.Width(32), ui.Height(18), ui.Radius(radiusFull), ui.JustifyStart,
 		ui.ItemsCenter, ui.Bg(ui.Mix(th.Input, th.Primary, x))}
 	if p.Disabled {

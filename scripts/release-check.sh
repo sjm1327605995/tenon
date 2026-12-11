@@ -27,6 +27,7 @@ run go build ./...
 run go vet ./...
 run bash ./scripts/api-check.sh
 run go test ./... -count=1
+run env GOOS=js GOARCH=wasm go build -o "$TMP/tenon-docs.wasm" ./example/docs
 run go run _debug_snapshot/test_v3.go
 
 check_consumer() {

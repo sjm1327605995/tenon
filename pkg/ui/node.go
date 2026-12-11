@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	values "github.com/sjm1327605995/tenon/pkg/value"
+	"github.com/sjm1327605995/tenon/yoga"
 )
 
 type nodeType int
@@ -270,6 +271,7 @@ func IconFill(d string, size float32, opts ...StyleOpt) *Node { return iconNode(
 
 func iconNode(d string, size, stroke float32, opts []StyleOpt) *Node {
 	st := newStyleProps()
+	AlignSelf(yoga.AlignCenter)(&st)
 	for _, o := range opts {
 		o(&st)
 	}
@@ -280,6 +282,7 @@ func iconNode(d string, size, stroke float32, opts []StyleOpt) *Node {
 // stroke>0 描边、=0 填充；颜色继承文本颜色。用于图表等自定义矢量图形。
 func Vector(d string, w, h, stroke float32, opts ...StyleOpt) *Node {
 	st := newStyleProps()
+	AlignSelf(yoga.AlignCenter)(&st)
 	for _, o := range opts {
 		o(&st)
 	}

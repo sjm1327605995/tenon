@@ -680,75 +680,7 @@ func syncYoga(rn *renderNode, s StyleProps) {
 	yn := rn.yn
 	k := uiScale
 
-	if !isNaN(s.widthPct) {
-		yn.StyleSetWidthPercent(s.widthPct)
-	} else if isNaN(s.width) {
-		yn.StyleSetWidthAuto()
-	} else {
-		yn.StyleSetWidth(s.width * k)
-	}
-	if !isNaN(s.heightPct) {
-		yn.StyleSetHeightPercent(s.heightPct)
-	} else if isNaN(s.height) {
-		yn.StyleSetHeightAuto()
-	} else {
-		yn.StyleSetHeight(s.height * k)
-	}
-	if !isNaN(s.minW) {
-		yn.StyleSetMinWidth(s.minW * k)
-	}
-	if !isNaN(s.minH) {
-		yn.StyleSetMinHeight(s.minH * k)
-	}
-	if !isNaN(s.maxW) {
-		yn.StyleSetMaxWidth(s.maxW * k)
-	}
-	if !isNaN(s.maxH) {
-		yn.StyleSetMaxHeight(s.maxH * k)
-	}
-
-	yn.StyleSetPadding(yoga.EdgeTop, s.padT*k)
-	yn.StyleSetPadding(yoga.EdgeRight, s.padR*k)
-	yn.StyleSetPadding(yoga.EdgeBottom, s.padB*k)
-	yn.StyleSetPadding(yoga.EdgeLeft, s.padL*k)
-
-	yn.StyleSetMargin(yoga.EdgeTop, s.marT*k)
-	yn.StyleSetMargin(yoga.EdgeRight, s.marR*k)
-	yn.StyleSetMargin(yoga.EdgeBottom, s.marB*k)
-	yn.StyleSetMargin(yoga.EdgeLeft, s.marL*k)
-
-	yn.StyleSetGap(yoga.GutterAll, s.gap*k)
-	yn.StyleSetFlexGrow(s.grow)
-	yn.StyleSetFlexShrink(s.shrink)
-
-	if s.hasDir {
-		yn.StyleSetFlexDirection(s.dir)
-	}
-	if s.hasWrap {
-		yn.StyleSetFlexWrap(s.wrap)
-	}
-	if s.hasCont {
-		yn.StyleSetAlignContent(s.content)
-	}
-	if s.hasAl {
-		yn.StyleSetAlignItems(s.align)
-	}
-	if s.hasJu {
-		yn.StyleSetJustifyContent(s.justify)
-	}
-	if s.borderW > 0 {
-		yn.StyleSetBorder(yoga.EdgeAll, s.borderW*k)
-	}
-
-	if s.absolute {
-		yn.StyleSetPositionType(yoga.PositionTypeAbsolute)
-	} else {
-		yn.StyleSetPositionType(yoga.PositionTypeRelative)
-	}
-	setPos(yn, yoga.EdgeTop, s.posT*k)
-	setPos(yn, yoga.EdgeRight, s.posR*k)
-	setPos(yn, yoga.EdgeBottom, s.posB*k)
-	setPos(yn, yoga.EdgeLeft, s.posL*k)
+	syncLayout(yn, s.layout, k)
 
 	rn.bg = s.bg
 	rn.hasGradient = s.hasGradient
@@ -772,9 +704,7 @@ func syncYoga(rn *renderNode, s StyleProps) {
 	rn.shadowColor = s.shadowColor
 	rn.shadowX, rn.shadowY = s.shadowX*k, s.shadowY*k
 	rn.shadowBlur, rn.shadowSpread = s.shadowBlur*k, s.shadowSpread*k
-	if s.clip {
-		rn.clip = true
-	}
+	rn.clip = rn.scroll || s.clip
 
 	// 容器可通过 TextColor/FontSize/FontWeight/Italic 为后代文本设定继承值
 	inheritChanged := rn.hasInhColor != s.hasColor || rn.inhColor != s.color ||
@@ -796,12 +726,6 @@ func syncYoga(rn *renderNode, s StyleProps) {
 	rn.animatedLayout = s.animateLayout
 	if s.animateLayout && rn.ownerGame() != nil {
 		rn.ownerGame().hasLayoutAnim = true
-	}
-}
-
-func setPos(yn *yoga.Node, edge yoga.Edge, v float32) {
-	if !isNaN(v) {
-		yn.StyleSetPosition(edge, v)
 	}
 }
 

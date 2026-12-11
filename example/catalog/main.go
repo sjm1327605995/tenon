@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/sjm1327605995/tenon/pkg/icons"
 	"github.com/sjm1327605995/tenon/pkg/shadcn"
 	ui "github.com/sjm1327605995/tenon/pkg/ui"
 	"github.com/sjm1327605995/tenon/pkg/value"
@@ -23,6 +24,7 @@ func catalogInline(children ...*ui.Node) *ui.Node {
 type catalogApp struct {
 	ui.Component
 	text, message value.Bind[string]
+	otp           value.Bind[string]
 	status        value.Bind[string]
 	checked       bool
 	switched      bool
@@ -35,6 +37,8 @@ type catalogApp struct {
 	date          time.Time
 	collapsible   bool
 	dialog        bool
+	alertDialog   bool
+	drawer        bool
 	sheet         bool
 	command       bool
 	selectValue   string
@@ -44,6 +48,7 @@ type catalogApp struct {
 func (a *catalogApp) Render() ui.NodeSource {
 	if a.status == nil {
 		a.text, a.message = value.New(""), value.New("")
+		a.otp = value.New("")
 		a.status = value.New("Ready")
 		a.radio, a.toggleGroup, a.page = "A", "A", 1
 	}
@@ -157,6 +162,58 @@ func (a *catalogApp) Render() ui.NodeSource {
 		catalogSection("Carousel", shadcn.Carousel(shadcn.CarouselProps{Slides: []*ui.Node{ui.Text("First"), ui.Text("Second")}, Width: 200, Height: 100})),
 		catalogSection("Resizable", shadcn.Resizable(shadcn.ResizableProps{Width: 300, Height: 100, Left: ui.Text("Left"), Right: ui.Text("Right")})),
 		catalogSection("BarChart", shadcn.BarChart(shadcn.BarChartProps{Data: []float32{1, 2, 3}, Labels: []string{"A", "B", "C"}, Width: 240, Height: 120})),
+		catalogSection("LineChart", shadcn.LineChart(shadcn.LineChartProps{Data: []float32{2, 5, 3, 8, 6}, Width: 320, Height: 140, Area: true})),
+		catalogSection("PieChart", shadcn.PieChart(shadcn.PieChartProps{Size: 160, Slices: []shadcn.PieSlice{
+			{Value: 5, Color: ui.Hex("#6366f1"), Label: "Go"},
+			{Value: 3, Color: ui.Hex("#14b8a6"), Label: "UI"},
+			{Value: 2, Color: ui.Hex("#f59e0b"), Label: "3D"},
+		}})),
+		catalogSection("DataTable", shadcn.DataTable(shadcn.DataTableProps{
+			Columns: []shadcn.DataColumn{{Key: "name", Header: "Name", Sortable: true}, {Key: "kind", Header: "Kind", Sortable: true}},
+			Rows:    []map[string]string{{"name": "Button", "kind": "Form"}, {"name": "Dialog", "kind": "Overlay"}}, Search: true, PageSize: 5,
+		})),
+		catalogSection("ButtonGroup", shadcn.ButtonGroup([]shadcn.ButtonGroupItem{{Label: "Day", Active: true}, {Label: "Week"}, {Label: "Month"}})),
+		catalogSection("InputGroup", shadcn.InputGroup(shadcn.InputGroupProps{Leading: icons.Icon("search", 16), Trailing: shadcn.Kbd("Ctrl+K"), Placeholder: "Search components"})),
+		catalogSection("InputOTP", shadcn.InputOTP(shadcn.InputOTPProps{Length: 6, Value: a.otp.Get(), OnChange: a.otp.Set})),
+		catalogSection("Field", shadcn.Field(shadcn.FieldProps{Label: "Display name", Description: "Shown on your public profile."}, shadcn.Input(shadcn.InputProps{Bind: a.text}))),
+		catalogSection("Form", shadcn.Form(shadcn.FormProps{Fields: []shadcn.FormField{{
+			Name: "email", Label: "Email", Description: "Required before submitting.",
+			Validate: func(value string) string {
+				if value == "" {
+					return "Email is required"
+				}
+				return ""
+			},
+			Control: func(value string, onChange func(string)) *ui.Node {
+				return shadcn.Input(shadcn.InputProps{Value: value, OnChange: onChange, Placeholder: "you@example.com"})
+			},
+		}}, OnSubmit: func(values map[string]string) { a.status.Set("Form submitted: " + values["email"]) }})),
+		catalogSection("Item", shadcn.Item(shadcn.ItemProps{Media: icons.Icon("settings", 20), Title: "Appearance", Description: "Customize the interface theme", Trailing: icons.Icon("chevron-right", 16), OnClick: func() { a.status.Set("Item selected") }})),
+		catalogSection("Empty", shadcn.Empty(shadcn.EmptyProps{Icon: icons.Icon("inbox", 28), Title: "No messages", Description: "New messages will appear here."})),
+		catalogSection("Typography", ui.VStack(8, shadcn.H3("Typography"), shadcn.Lead("Composable text styles for application pages."), shadcn.P("Body text with readable sizing and color."), shadcn.Blockquote("Design tokens keep every component consistent."), shadcn.InlineCode("ui.Text(\"Tenon\")"))),
+		catalogSection("Kbd", catalogInline(shadcn.KbdGroup("Ctrl", "K"), shadcn.Kbd("Esc"))),
+		catalogSection("Sidebar", ui.Div(ui.Style(ui.Height(220), ui.Clip), shadcn.Sidebar(shadcn.SidebarProps{
+			Width: 240, Header: ui.Text("Tenon", ui.Semibold), Groups: []shadcn.SidebarGroup{{Label: "Library", Items: []shadcn.SidebarItem{
+				{Label: "Components", Icon: icons.Icon("layout-grid", 16), Active: true},
+				{Label: "Icons", Icon: icons.Icon("shapes", 16)},
+			}}}, Footer: ui.Text("v0.1"),
+		}))),
+		catalogSection("Spinner", catalogInline(shadcn.Spinner(shadcn.SpinnerProps{Size: 24}), ui.Text("Loading components…"))),
+		catalogSection("AlertDialog", ui.VStack(8,
+			shadcn.Button(shadcn.ButtonProps{Variant: shadcn.Destructive, OnClick: func() { a.Context().Update(func() { a.alertDialog = true }) }}, ui.Text("Delete project")),
+			shadcn.AlertDialog(shadcn.AlertDialogProps{Open: a.alertDialog, Title: "Delete project?", Description: "This action requires confirmation.", Destructive: true,
+				OnCancel: func() { a.Context().Update(func() { a.alertDialog = false }) },
+				OnAction: func() { a.Context().Update(func() { a.alertDialog = false }); a.status.Set("Delete confirmed") }}),
+		)),
+		catalogSection("Drawer", ui.VStack(8,
+			shadcn.Button(shadcn.ButtonProps{OnClick: func() { a.Context().Update(func() { a.drawer = true }) }}, ui.Text("Open drawer")),
+			shadcn.Drawer(shadcn.DrawerProps{Open: a.drawer, OnClose: func() { a.Context().Update(func() { a.drawer = false }) }}, shadcn.SheetTitle("Drawer"), ui.Text("Bottom drawer content")),
+		)),
+		catalogSection("Lucide icons", catalogInline(
+			icons.Icon("house", 24), icons.Icon("heart", 24), icons.Icon("rocket", 24),
+			icons.Icon("palette", 24), icons.Icon("box", 24), icons.Icon("sparkles", 24),
+			ui.Text(fmt.Sprintf("%d icons", icons.Count())),
+		)),
 	}
 	return ui.ScrollView(ui.Style(ui.Fill, ui.ItemsCenter), ui.VStack(16, sections...).Width(760).Padding(24))
 }

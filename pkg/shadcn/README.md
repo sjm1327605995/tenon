@@ -35,7 +35,7 @@ For common text-only controls, `TextField(value, onChange).Placeholder("Email")`
 | `Input` | controlled text field |
 | `Label` | form label |
 | `Checkbox` | controlled |
-| `Switch` | controlled, animated thumb |
+| `Switch` | controlled, immediate checked-state feedback |
 | `RadioGroup` | controlled, from `Options []string` |
 | `Slider` | controlled, draggable |
 | `Progress` | 0..1 |
@@ -68,7 +68,18 @@ For common text-only controls, `TextField(value, onChange).Placeholder("Email")`
 | `HoverCard` | hover-triggered info card (stays open over the card) |
 | `Carousel` | sliding slideshow with prev/next + dots |
 | `Resizable` | two panels + draggable divider |
-| `BarChart` | simple bar chart |
+| `BarChart` / `LineChart` / `PieChart` | theme-aware native vector charts |
+| `AlertDialog` | confirmation dialog with cancel/action callbacks |
+| `Drawer` | bottom drawer with focus trap and transition |
+| `ButtonGroup` | connected segmented buttons |
+| `InputGroup` / `InputOTP` | adorned input and segmented numeric code input |
+| `Field` / `Form` | descriptions, validation and structured submission |
+| `Item` / `Empty` / `Kbd` | list item, empty state and keyboard-key primitives |
+| `Typography` | headings, body, lead, muted, blockquote and inline code |
+| `Sidebar` | collapsible grouped application navigation |
+| `Spinner` | animated loading indicator |
+| `DataTable` | search, sorting and pagination |
+| `ContextMenu` | application-level right-click menu |
 
 Controlled components take value in / `OnChange` out — hold the state with `ui.UseState`.
 
@@ -82,4 +93,4 @@ Anchored overlays (`Popover`/`DropdownMenu`/`Select`/`Combobox`/`DatePicker`) us
 
 ## Coverage
 
-~42 components across form / display / feedback / navigation / overlay / data — the full shadcn/ui core plus common extras — all on the same theme + interaction + measure + animation foundation. Every documented component fixture is mounted and closed through the real Fiber/layout lifecycle in `TestAllComponentsMountAndClose`; key controls additionally have dedicated interaction, disabled and semantic tests.
+59 documented component entries across form / display / feedback / navigation / overlay / data, plus composition helpers — all on the same theme + interaction + measure + animation foundation. Every documented component fixture is mounted and closed through the real Fiber/layout lifecycle in `TestAllComponentsMountAndClose`; key controls additionally have dedicated interaction, disabled and semantic tests. `example/catalog` contains the expanded interactive catalog, while `example/docs` implements the searchable documentation application itself in Tenon.

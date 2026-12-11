@@ -1,4 +1,4 @@
-.PHONY: test test-ui test-widgets test-yoga test-all bench lint vet release-check api-check api-update
+.PHONY: test test-ui test-widgets test-yoga test-all bench lint vet release-check api-check api-update docs docs-check
 
 # 快速测试（跳过需要 GUI 的测试）
 test-yoga:
@@ -47,3 +47,11 @@ api-check:
 
 api-update:
 	go run scripts/api_snapshot.go docs/public-api.txt
+
+# Tenon 文档应用与 GitHub Pages WASM 构建
+docs:
+	bash ./scripts/build-docs.sh
+
+docs-check:
+	go test ./example/docs -count=1
+	GOOS=js GOARCH=wasm go build -o /tmp/tenon-docs-check.wasm ./example/docs && rm -f /tmp/tenon-docs-check.wasm

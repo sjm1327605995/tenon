@@ -9,13 +9,17 @@ Go 语言的声明式 GUI 工具包，提供可组合组件、响应式数据绑
 
 [快速开始](#快速开始) · [API 选择](#api-选择) · [示例](#示例) · [文档](#文档) · [参与贡献](CONTRIBUTING.md)
 
+**文档应用：**[GitHub Pages](https://sjm1327605995.github.io/tenon/)（启用 Pages 工作流后）· `go run ./example/docs` —— 整个文档界面均由 Tenon 实现，同时支持 WebAssembly 构建。
+
 ## 特性
 
 - **组件组合**：用 `VStack` / `HStack` 组织布局，链式添加样式与事件；需要字段和生命周期上下文时，内嵌 `ui.Component`。
 - **响应式数据**：将 `Value[T]`、`Bind[T]` 直接交给文本与输入框，调用 `Set` 同步界面；自定义数据源可通过实现接口接入。
 - **函数组件与 Hooks**：支持 `View`、`Use`、`Memo`，以及状态、副作用、上下文等 Hooks。
 - **主题组件**：提供表单、对话框、菜单、表格等 shadcn/ui 风格控件，以及明暗主题令牌与键盘交互。
-- **布局与渲染**：纯 Go Yoga 引擎对齐 3.2.1，配合 Gio 渲染，支持增量布局、动画、虚拟列表和 3D 投影场景。
+- **完整 Yoga 样式 API**：覆盖 Yoga 3.2.1 布局枚举和长度类型，包括 RTL、逻辑边缘、百分比约束、`display: contents`、盒模型、`flex-basis` 和独立行列间距；泛型 `Px` / `Pct` 保留单位，详见 [Yoga CSS 指南](docs/YOGA_CSS.md)。
+- **组件与图标生态**：59 个文档化组件条目及组合基元，2181 个 Lucide 名称（含别名）直接绘制为 Tenon 矢量路径。
+- **自举文档应用**：完整文档界面使用 Tenon 编写，可原生运行，也可压缩为 WebAssembly 部署到 GitHub Pages。
 
 ## 项目状态
 
@@ -133,6 +137,7 @@ ui.Run(ui.Text("Tenon UI on G3N"))
 | [双向文字](example/bidi) | `go run ./example/bidi` | Hebrew、Arabic、RichText 与输入框 |
 | [渐变与滤镜](example/gradient) | `go run ./example/gradient` | 渐变、圆角裁剪、图片模糊与灰度 |
 | [版本化插件](example/plugin) | `go run ./example/plugin` | 公开插件校验、精确版本匹配与关闭/重挂载生命周期，无原生依赖 |
+| [文档应用](example/docs) | `go run ./example/docs` | Tenon 自绘文档、组件/图标搜索、明暗主题和实时 Yoga 预览 |
 | [组件目录](example/catalog) | `go run ./example/catalog` | 全部主要组件的可滚动、可操作目录 |
 | [多窗口](example/multiwindow) | `go run ./example/multiwindow` | 独立输入、IME、剪贴板与窗口生命周期 |
 | [3D 卡片](example/card3d) | `go run ./example/card3d` | 透视、共享相机与图片投影 |
@@ -148,6 +153,7 @@ ui.Run(ui.Text("Tenon UI on G3N"))
 | [`pkg/value`](pkg/value/README.md) | 可扩展的 `Value[T]` / `Bind[T]`、静态与派生值、变化和校验钩子 |
 | [`pkg/shadcn`](pkg/shadcn/README.md) | 基于 `pkg/ui` 的主题组件库 |
 | [`pkg/decl`](pkg/decl/README.md) | 可选的结构体声明与组件边界自动转换 |
+| [`pkg/icons`](pkg/icons/README.md) | 固定版本的完整 Lucide 图标路径数据 |
 | [`pkg/router`](pkg/router) | 栈式导航、具名路由和路由参数 |
 | [`pkg/hotreload`](pkg/hotreload) | 基于 Yaegi 的实时预览与解释器导出 |
 | [`backend/g3n`](backend/g3n) | 可选 G3N 游戏后端，独立 Go module，不影响默认 Gio |

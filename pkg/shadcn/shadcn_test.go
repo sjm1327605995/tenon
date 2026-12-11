@@ -47,6 +47,28 @@ func componentFixtures() map[string]*ui.Node {
 		"Carousel":     Carousel(CarouselProps{Slides: []*ui.Node{ui.Text("1"), ui.Text("2")}, Width: 200, Height: 100}),
 		"Resizable":    Resizable(ResizableProps{Width: 300, Height: 100, Left: ui.Text("L"), Right: ui.Text("R")}),
 		"BarChart":     BarChart(BarChartProps{Data: []float32{1, 2, 3}, Labels: []string{"a", "b", "c"}, Width: 200, Height: 120}),
+		"Combobox":     Combobox(ComboboxProps{Options: []ComboboxOption{{Value: "a", Label: "Apple"}}}),
+		"DatePicker":   DatePicker(DatePickerProps{}),
+		"Menubar":      Menubar([]MenubarMenu{{Label: "File", Items: []MenuItem{{Label: "New"}}}}),
+		"ContextMenu":  ContextMenu(ui.Text("trigger"), []MenuItem{{Label: "A"}}),
+		"AlertDialog":  AlertDialog(AlertDialogProps{Open: true, Title: "Confirm"}),
+		"Drawer":       Drawer(DrawerProps{Open: true}, ui.Text("content")),
+		"ButtonGroup":  ButtonGroup([]ButtonGroupItem{{Label: "A", Active: true}, {Label: "B"}}),
+		"InputGroup":   InputGroup(InputGroupProps{Leading: ui.Icon(ui.IconSearch, 16), Trailing: Kbd("Ctrl+K")}),
+		"InputOTP":     InputOTP(InputOTPProps{Length: 4, Value: "12"}),
+		"Field":        Field(FieldProps{Label: "Name", Description: "Public name"}, Input(InputProps{})),
+		"Form": Form(FormProps{Fields: []FormField{{Name: "name", Label: "Name", Control: func(value string, onChange func(string)) *ui.Node {
+			return Input(InputProps{Value: value, OnChange: onChange})
+		}}}}),
+		"Item":       Item(ItemProps{Title: "Item", Description: "Description", Media: Avatar("I", 32)}),
+		"Empty":      Empty(EmptyProps{Icon: ui.Icon(ui.IconSearch, 24), Title: "Empty"}),
+		"Kbd":        KbdGroup("Ctrl", "K"),
+		"Typography": ui.VStack(4, H1("Title"), P("Paragraph"), InlineCode("code"), Blockquote("Quote")),
+		"Sidebar":    Sidebar(SidebarProps{Header: ui.Text("Tenon"), Groups: []SidebarGroup{{Label: "Main", Items: []SidebarItem{{Label: "Home", Active: true}}}}}),
+		"Spinner":    Spinner(SpinnerProps{Size: 20}),
+		"LineChart":  LineChart(LineChartProps{Data: []float32{1, 3, 2}, Area: true}),
+		"PieChart":   PieChart(PieChartProps{Slices: []PieSlice{{Value: 2, Color: ui.Blue}, {Value: 1, Color: ui.Green}}}),
+		"DataTable":  DataTable(DataTableProps{Columns: []DataColumn{{Key: "name", Header: "Name", Sortable: true}}, Rows: []map[string]string{{"name": "Tenon"}}, Search: true, PageSize: 10}),
 	}
 	return nodes
 }

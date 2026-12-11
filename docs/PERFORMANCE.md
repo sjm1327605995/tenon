@@ -1,5 +1,12 @@
 # Performance baselines
 
+## Input-path frame invalidation
+
+`gioInput.process` distinguishes visual input from pure pointer movement. A static tree no longer increments `visualVersion` for every `pointer.Move`, so the Gio macro cache is replayed instead of rebuilding all text, SVG paths and overlays at pointer-event rate. Actual hover transitions still mark their component dirty and repaint, while press, drag, scroll, keyboard, clipboard and cancellation remain visual inputs.
+
+Regressions: `TestGioPurePointerMoveDoesNotInvalidateStaticFrame`, `TestGioPureMoveStillRepaintsHoverChanges`, and the hover stability suite. These tests assert frame-version behavior rather than making an unmeasured FPS claim.
+
+
 These numbers are a reproducible development baseline, not a promise of application frame rate. Compare candidates against the same workload and environment rather than treating cached fast paths as whole-application results.
 
 ## Environment

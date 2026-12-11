@@ -17,7 +17,7 @@ type floatProps struct {
 	content  []*ui.Node
 }
 
-// useFloatingPosition 用实测尺寸定位，首帧测量前隐藏，避免浮层闪到错误的位置。
+// useFloatingPosition 用实测尺寸定位；首帧先显示在锚点下方，测量后再翻转和约束。
 // 所有坐标均为逻辑像素；窄窗口内最小宽度也必须服从视口上限。
 func useFloatingPosition(anchor ui.Rect, gap float32, above bool, opacity float32) (*ui.Node, []ui.StyleOpt) {
 	ref, rect := ui.UseMeasure()
@@ -34,9 +34,6 @@ func useFloatingPosition(anchor ui.Rect, gap float32, above bool, opacity float3
 		top = alternate
 	}
 	top = clampf(top, marginY, max(marginY, vp.H-marginY-rect.H))
-	if rect.W == 0 || rect.H == 0 {
-		opacity = 0
-	}
 	return ref, []ui.StyleOpt{
 		ui.Absolute, ui.Left(left), ui.Top(top), ui.Opacity(opacity),
 		ui.MaxWidth(max(float32(0), vp.W-2*marginX)),
@@ -45,8 +42,7 @@ func useFloatingPosition(anchor ui.Rect, gap float32, above bool, opacity float3
 }
 
 func floatPanelC(p floatProps) *ui.Node {
-	enter := ui.UseEnterTransition(100)
-	pref, position := useFloatingPosition(p.anchor, 6, false, enter)
+	pref, position := useFloatingPosition(p.anchor, 6, false, 1)
 	vp := ui.Viewport()
 	panel := append([]ui.StyleOpt{
 		ui.Bg(p.th.Popover), ui.TextColor(p.th.PopoverForeground),

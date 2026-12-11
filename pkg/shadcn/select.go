@@ -16,17 +16,21 @@ type SelectProps struct {
 	Style       []ui.StyleOpt
 }
 
+type selectValueState struct {
+	current, prop string
+}
+
 // Select 是下拉选择框：点击展开选项，选中后回填。
 func Select(p SelectProps) *ui.Node { return ui.Use(selectC, p) }
 
 func selectC(p SelectProps) *ui.Node {
 	th := ui.UseTheme()
 	open, setOpen := ui.UseState(false)
-	value, setValue := ui.UseState(p.Value)
-	ui.UseEffect(func() ui.Cleanup {
-		setValue(p.Value)
-		return nil
-	}, p.Value)
+	state := ui.UseRef(selectValueState{current: p.Value, prop: p.Value})
+	if state.prop != p.Value {
+		state.current, state.prop = p.Value, p.Value
+	}
+	value := state.current
 	ref, rect := ui.UseMeasure()
 	ui.UseEscape(open, func() { setOpen(false) })
 
@@ -63,7 +67,7 @@ func selectC(p SelectProps) *ui.Node {
 	for _, option := range items {
 		option := option
 		rows = append(rows, comboRow(option.Label, option.Value == value, func() {
-			setValue(option.Value)
+			state.current = option.Value
 			if p.OnChange != nil {
 				p.OnChange(option.Value)
 			}

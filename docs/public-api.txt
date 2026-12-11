@@ -34,6 +34,11 @@ decl: type Text struct { Key string Value string FontSize float32 Color ui.Color
 decl: type Textarea struct { Key string Value string Placeholder string Rows int Disabled bool OnChange func(string) Style []ui.StyleOpt Bind values.Bind[string] }
 decl: type ThemeProvider struct { Theme ui.Theme Children []View }
 decl: type View = ui.NodeSource
+icons: func Count() int
+icons: func Icon(name string, size float32, opts ...ui.StyleOpt) *ui.Node
+icons: func MustPath(name string) string
+icons: func Names() []string
+icons: func Path(name string) (string, bool)
 router: func (n *Navigator) CanPop() bool
 router: func (n *Navigator) Current() Route
 router: func (n *Navigator) Depth() int
@@ -324,6 +329,7 @@ ui: func (h *Harness) Close()
 ui: func (h *Harness) Enter() bool
 ui: func (h *Harness) Escape()
 ui: func (h *Harness) Focused() *Query
+ui: func (h *Harness) Hit(x, y float32) *Query
 ui: func (h *Harness) MouseDown(x, y float32) *Query
 ui: func (h *Harness) MoveTo(x, y float32)
 ui: func (h *Harness) Overlays() []*Query
@@ -344,6 +350,8 @@ ui: func (i *harnessInput) MouseJustPressed(b mouseBtn) bool
 ui: func (i *harnessInput) MousePressed(b mouseBtn) bool
 ui: func (i *harnessInput) TypedChars() []rune
 ui: func (i *harnessInput) Wheel() (float32, float32)
+ui: func (l Length) Unit() yoga.Unit
+ui: func (l Length) Value() float32
 ui: func (n *Node) Bg(c Color) *Node
 ui: func (n *Node) Bind(value string, onChange func(string)) *Node
 ui: func (n *Node) Build() *Node
@@ -463,17 +471,24 @@ ui: func Absolute(s *StyleProps)
 ui: func AccessibilityLabel(label string) *Node
 ui: func AccessibilityRoleOf(role AccessibilityRole) *Node
 ui: func AccessibilitySelected(selected bool) *Node
+ui: func AlignContent(value yoga.Align) StyleOpt
+ui: func AlignItems(value yoga.Align) StyleOpt
+ui: func AlignSelf(value yoga.Align) StyleOpt
 ui: func AmbientLight3D(props Light3DProps) *GameNode3D
 ui: func Animated(s *StyleProps)
 ui: func ArrowNav(o NavOrient) *Node
+ui: func AspectRatio(value float32) StyleOpt
 ui: func Attrs(nodes ...*Node) *Node
+ui: func Auto() Length
 ui: func Bg(c Color) StyleOpt
 ui: func BindInput(sig values.Bind[string]) *Node
 ui: func Bind[T any](sig values.Value[T], format func(T) string) *Binding[T]
 ui: func Bold(s *StyleProps)
 ui: func Border(w float32, c Color) StyleOpt
+ui: func BorderAt(edge yoga.Edge, value Length) StyleOpt
 ui: func Bottom(v float32) StyleOpt
 ui: func Box(opts []StyleOpt, kids ...*Node) *Node
+ui: func BoxSizing(value yoga.BoxSizing) StyleOpt
 ui: func Button(args ...*Node) *Node
 ui: func Capture(path string, afterFrames int, exit bool)
 ui: func Center(kids ...*Node) *Node
@@ -481,10 +496,13 @@ ui: func Class(v string) *Node
 ui: func Clip(s *StyleProps)
 ui: func Clipboard() string
 ui: func Column(s *StyleProps)
+ui: func ColumnGap(value float32) StyleOpt
+ui: func ColumnReverse(s *StyleProps)
 ui: func ContentAround(s *StyleProps)
 ui: func ContentBetween(s *StyleProps)
 ui: func ContentCenter(s *StyleProps)
 ui: func ContentEnd(s *StyleProps)
+ui: func ContentEvenly(s *StyleProps)
 ui: func ContentStart(s *StyleProps)
 ui: func ContentStretch(s *StyleProps)
 ui: func ContextValueIn[T any](ctx *RenderContext, key *Context[T]) T
@@ -494,8 +512,11 @@ ui: func CurrentBackendCapabilities() BackendCapabilities
 ui: func Custom3D(geometry *Geometry3D) Shape3D
 ui: func CutCorner(v float32) StyleOpt
 ui: func DefaultFontData() []byte
+ui: func Dimension(dimension yoga.Dimension, value Length) StyleOpt
+ui: func Direction(value yoga.Direction) StyleOpt
 ui: func DirectionalLight3D(props Light3DProps) *GameNode3D
 ui: func Disabled(disabled bool) *Node
+ui: func Display(value yoga.Display) StyleOpt
 ui: func Div(args ...*Node) *Node
 ui: func EaseIn(t float32) float32
 ui: func EaseInOut(t float32) float32
@@ -505,18 +526,28 @@ ui: func ErrText(err any) string
 ui: func ErrorBoundary(fallback func(err any, retry func()) *Node, children ...*Node) *Node
 ui: func Fill(s *StyleProps)
 ui: func Fit(mode ObjectFit) *Node
+ui: func Flex(value float32) StyleOpt
+ui: func FlexBasis(value float32) StyleOpt
+ui: func FlexBasisAuto(s *StyleProps)
+ui: func FlexBasisPct(value float32) StyleOpt
+ui: func FlexBasisValue(value Length) StyleOpt
+ui: func FlexDirection(value yoga.FlexDirection) StyleOpt
+ui: func FlexWrap(value yoga.Wrap) StyleOpt
 ui: func Focusable(focusable bool) *Node
 ui: func FontSize(v float32) StyleOpt
 ui: func FontWeight(w int) StyleOpt
 ui: func For[T any](items []T, render func(T) *Node) *Node
 ui: func Fragment(args ...*Node) *Node
 ui: func GameScene3D(children ...*GameNode3D) *NativeScene3D
-ui: func Gap(v float32) StyleOpt
-ui: func Grow(v float32) StyleOpt
+ui: func Gap(value float32) StyleOpt
+ui: func GapAt(gutter yoga.Gutter, value Length) StyleOpt
+ui: func Grow(value float32) StyleOpt
 ui: func HSpace(w float32) *Node
 ui: func HStack(gap float32, kids ...*Node) *Node
-ui: func Height(v float32) StyleOpt
-ui: func HeightPct(v float32) StyleOpt
+ui: func Height(value float32) StyleOpt
+ui: func HeightAuto(s *StyleProps)
+ui: func HeightPct(value float32) StyleOpt
+ui: func HeightValue(value Length) StyleOpt
 ui: func Hex(s string) Color
 ui: func Icon(d string, size float32, opts ...StyleOpt) *Node
 ui: func IconFill(d string, size float32, opts ...StyleOpt) *Node
@@ -528,29 +559,42 @@ ui: func ImageCacheStats() (entries int, bytes int64, evictions int)
 ui: func ImageGrayscale(amount float32) StyleOpt
 ui: func Img(args ...*Node) *Node
 ui: func Input(args ...*Node) *Node
+ui: func Inset(edge yoga.Edge, value Length) StyleOpt
 ui: func Italic(s *StyleProps)
+ui: func ItemsBaseline(s *StyleProps)
 ui: func ItemsCenter(s *StyleProps)
 ui: func ItemsEnd(s *StyleProps)
 ui: func ItemsStart(s *StyleProps)
+ui: func ItemsStretch(s *StyleProps)
+ui: func JustifyAround(s *StyleProps)
 ui: func JustifyBetween(s *StyleProps)
 ui: func JustifyCenter(s *StyleProps)
+ui: func JustifyContent(value yoga.Justify) StyleOpt
 ui: func JustifyEnd(s *StyleProps)
+ui: func JustifyEvenly(s *StyleProps)
 ui: func JustifyStart(s *StyleProps)
 ui: func Key(v string) *Node
 ui: func Keyed(k string, n *Node) *Node
 ui: func Left(v float32) StyleOpt
 ui: func Linear(t float32) float32
 ui: func LinearGradient(from, to Color, angleDeg float32) StyleOpt
-ui: func Margin(v float32) StyleOpt
-ui: func MarginXY(h, v float32) StyleOpt
-ui: func MaxHeight(v float32) StyleOpt
-ui: func MaxWidth(v float32) StyleOpt
+ui: func Margin(value float32) StyleOpt
+ui: func MarginAt(edge yoga.Edge, value Length) StyleOpt
+ui: func MarginXY(horizontal, vertical float32) StyleOpt
+ui: func MaxDimension(dimension yoga.Dimension, value Length) StyleOpt
+ui: func MaxHeight(value float32) StyleOpt
+ui: func MaxHeightPct(value float32) StyleOpt
+ui: func MaxWidth(value float32) StyleOpt
+ui: func MaxWidthPct(value float32) StyleOpt
 ui: func Medium(s *StyleProps)
 ui: func MemoSource[P any, V NodeSource](fn func(P) V, props P) *Node
 ui: func Memo[P any](fn func(P) *Node, props P) *Node
 ui: func Mesh3D(props Mesh3DProps) *GameNode3D
-ui: func MinHeight(v float32) StyleOpt
-ui: func MinWidth(v float32) StyleOpt
+ui: func MinDimension(dimension yoga.Dimension, value Length) StyleOpt
+ui: func MinHeight(value float32) StyleOpt
+ui: func MinHeightPct(value float32) StyleOpt
+ui: func MinWidth(value float32) StyleOpt
+ui: func MinWidthPct(value float32) StyleOpt
 ui: func Mix(a, b Color, t float32) Color
 ui: func Mount(root *Node, w, h int) *Harness
 ui: func MountDefault(root *Node) *Harness
@@ -570,9 +614,12 @@ ui: func OnHover(fn func(bool)) *Node
 ui: func OnPress(fn func(bool)) *Node
 ui: func OnSubmit(fn func(value string)) *Node
 ui: func Opacity(v float32) StyleOpt
-ui: func Padding(v float32) StyleOpt
-ui: func PaddingXY(h, v float32) StyleOpt
+ui: func Overflow(value yoga.Overflow) StyleOpt
+ui: func Padding(value float32) StyleOpt
+ui: func PaddingAt(edge yoga.Edge, value Length) StyleOpt
+ui: func PaddingXY(horizontal, vertical float32) StyleOpt
 ui: func ParseSVGPath(d string, scale float32, sink SVGPathSink)
+ui: func Pct[T Number](value T) Length
 ui: func Perspective(px float32) StyleOpt
 ui: func PerspectiveCamera3D(props Camera3DProps) *GameNode3D
 ui: func Placeholder(v string) *Node
@@ -581,9 +628,12 @@ ui: func Plugin3D(name string, payload any) *GameNode3D
 ui: func Plugin3DVersion(name string, version int, payload any) *GameNode3D
 ui: func PointLight3D(props Light3DProps) *GameNode3D
 ui: func Portal(args ...*Node) *Node
+ui: func PositionType(value yoga.PositionType) StyleOpt
 ui: func Post(fn func())
+ui: func Px[T Number](value T) Length
 ui: func RadialGradient(from, to Color) StyleOpt
 ui: func Radius(v float32) StyleOpt
+ui: func Relative(s *StyleProps)
 ui: func Render(component IComponent) *Node
 ui: func RichText(spans ...*Node) *Node
 ui: func Right(v float32) StyleOpt
@@ -591,6 +641,8 @@ ui: func Rotate(deg float32) StyleOpt
 ui: func RotateX(deg float32) StyleOpt
 ui: func RotateY(deg float32) StyleOpt
 ui: func Row(s *StyleProps)
+ui: func RowGap(value float32) StyleOpt
+ui: func RowReverse(s *StyleProps)
 ui: func Run(root *Node)
 ui: func RunWindows(roots ...*Node) error
 ui: func Scale(v float32) StyleOpt
@@ -603,13 +655,14 @@ ui: func SetBackend(backend Backend)
 ui: func SetClipboardProvider(get func() string, set func(string))
 ui: func SetClipboardText(s string)
 ui: func Shadow(c Color, offX, offY, blur, spread float32) StyleOpt
-ui: func Shrink(v float32) StyleOpt
+ui: func Shrink(value float32) StyleOpt
 ui: func Spacer() *Node
 ui: func Span(args ...*Node) *Node
 ui: func Sphere3D(radius float64, widthSegments, heightSegments int) Shape3D
 ui: func Src(v string) *Node
 ui: func SrcImage(key string, img image.Image) *Node
 ui: func StateIn[T any](ctx *RenderContext, initial T) (T, func(T))
+ui: func Static(s *StyleProps)
 ui: func Style(opts ...StyleOpt) *Node
 ui: func StyleIf(cond bool, opts ...StyleOpt) StyleOpt
 ui: func Styles(opts ...StyleOpt) StyleOpt
@@ -620,6 +673,7 @@ ui: func Top(v float32) StyleOpt
 ui: func TranslateXY(x, y float32) StyleOpt
 ui: func TranslateZ(z float32) StyleOpt
 ui: func TrapFocus() *Node
+ui: func Unset() Length
 ui: func UseCallback[F any](fn F, deps ...any) F
 ui: func UseContext[T any](c *Context[T]) T
 ui: func UseEffect(fn func() Cleanup, deps ...any)
@@ -652,8 +706,10 @@ ui: func ViewSource[V NodeSource](fn func() V) *Node
 ui: func Viewport() Rect
 ui: func VirtualList(p VirtualListProps) *Node
 ui: func WarpImageToQuad(source image.Image, quad [4]Point) (image.Image, Rect)
-ui: func Width(v float32) StyleOpt
-ui: func WidthPct(v float32) StyleOpt
+ui: func Width(value float32) StyleOpt
+ui: func WidthAuto(s *StyleProps)
+ui: func WidthPct(value float32) StyleOpt
+ui: func WidthValue(value Length) StyleOpt
 ui: func WindowFullscreen(on bool)
 ui: func WindowMaxSize(w, h int)
 ui: func WindowMinSize(w, h int)
@@ -690,6 +746,7 @@ ui: type InputKey int
 ui: type InputSource interface { Cursor() (float32, float32) Wheel() (float32, float32) MousePressed(MouseButton) bool MouseJustPressed(MouseButton) bool KeyPressed(InputKey) bool KeyJustPressed(InputKey) bool TypedChars() []rune }
 ui: type Layer struct { CX, CY float32 W, H float32 Scale, ScaleY float32 Rotate float32 TX, TY float32 Opacity float32 RotateX, RotateY float32 TransZ, Perspective float32 CameraX, CameraY float32 HasCamera bool }
 ui: type LayerTransform = layerTransform
+ui: type Length struct{}
 ui: type Light3DProps struct { Color value.Value[Color] Intensity value.Value[float32] Transform Transform3DProps }
 ui: type Material3DProps struct { Color value.Value[Color] Opacity value.Value[float32] Texture image.Image TextureKey string Unlit bool CacheKey string }
 ui: type Mesh3DProps struct { Shape Shape3D Material Material3DProps Transform Transform3DProps }
@@ -698,6 +755,7 @@ ui: type NativeScene3D struct{ Children []*GameNode3D }
 ui: type NavOrient int
 ui: type Node struct{}
 ui: type NodeSource interface{ Build() *Node }
+ui: type Number interface { ~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~float32 | ~float64 }
 ui: type ObjectFit int
 ui: type PaintOp struct { Kind string Rect Rect Radius, Width float32 Color Color Text string X0, Y0, X1, Y1 float32 Opacity float32 }
 ui: type Painter interface { FillRect(x, y, w, h, r float32, c Color) FillGradient(x, y, w, h, r float32, from, to Color, angle float32) StrokeRect(x, y, w, h, r, width float32, c Color) Shadow(x, y, w, h, r, offX, offY, blur, spread float32, c Color) Line(x0, y0, x1, y1 float32, c Color) DrawText(s string, face FontFace, c Color, x, y float32, fauxBold, fauxItalic bool) DrawImage(img Bitmap, dst Rect, opacity float32) FillPath(path VecPath, x, y float32, c Color) StrokePath(path VecPath, x, y, width float32, c Color) PushClip(r Rect, radius float32) PopClip() BeginLayer() EndLayer(t LayerTransform) BeginProjected(t LayerTransform) BeginProjectedElement(r Rect) EndProjectedElement() ProjectedImage(img Bitmap, quad [4]Point, opacity float32, cacheKey string, clip *Rect, clipR float32) EndProjected() }
@@ -966,6 +1024,7 @@ yoga: func (n *Node) StyleGetMaxHeight() Value
 yoga: func (n *Node) StyleGetMaxWidth() Value
 yoga: func (n *Node) StyleGetMinHeight() Value
 yoga: func (n *Node) StyleGetMinWidth() Value
+yoga: func (n *Node) StyleGetOverflow() Overflow
 yoga: func (n *Node) StyleGetPadding(edge Edge) Value
 yoga: func (n *Node) StyleGetPosition(edge Edge) Value
 yoga: func (n *Node) StyleGetPositionType() PositionType

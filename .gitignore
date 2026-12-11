@@ -38,3 +38,9 @@ log.txt
 _debug_snapshot/*
 !_debug_snapshot/test_v3.go
 declarative-demo
+
+# Generated documentation application artifacts
+docs/site/tenon.wasm
+docs/site/tenon.wasm.gz
+docs/site/wasm_exec.js
+docs/site/build.json

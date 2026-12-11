@@ -6,6 +6,10 @@ All notable changes to Tenon are documented here. The project is pre-1.0; public
 
 ### Added
 
+- Complete Yoga layout style API with generic `Px` / `Pct`, Auto/Unset, all enums, logical edges and every supported length family; see `docs/YOGA_CSS.md`.
+- `pkg/icons` with 2181 pinned Lucide names, native Tenon geometry and retained ISC/Feather MIT licenses.
+- `example/docs`: the complete documentation UI implemented in Tenon, with 59 component entries, icon search, themes and a composable Yoga playground covering main axis, justification, item/line alignment, RTL, box sizing, padding, gaps and wrapping. Native and compressed-WASM builds share the same application.
+- GitHub Pages workflow that tests and builds the Tenon documentation application instead of maintaining a separate HTML component implementation.
 - Versioned 3D plugins with exact adapter matching, payload validation and capability queries.
 - Optional backend capability reporting for advanced rendering and accessibility support.
 - Repeatable 3D mount/update/close/remount lifecycle and failed-mount cleanup.
@@ -25,6 +29,12 @@ All notable changes to Tenon are documented here. The project is pre-1.0; public
 
 ### Fixed
 
+- Layout style replacement now clears removed Yoga values, preserves shorthand-to-edge precedence, scales all point families with DPI and keeps percentage units intact.
+- Hero documentation layout now allows shrinking without pushing the code panel outside the viewport.
+- Documentation Select styling now uses `SelectProps.Style` instead of modifying a multi-root Fragment, preventing overlay expansion from panicking the runtime. Select is now driven directly by props when controlled, avoiding stale labels and an Effect-synchronization render after resets or external value changes.
+- Yoga playground columns now grow to their content height and clip overflow, preventing demo boxes from covering selector hit targets; Wrap and maximum Gap have observable layout regressions.
+- Floating panels and Switch now expose their usable/checked state immediately instead of depending on first measurement or an animation frame becoming visible; added first-frame paint and immediate thumb-position regressions.
+- Documentation WASM uses content-hashed manifests and cache revalidation so updated packages cannot be confused with stale browser code.
 - Hook nil interface handling, Store source switching, duplicate-key cleanup and runtime-owned scheduling.
 - Multiple runtime input, scale, focus, animation and viewport isolation, including out-of-order backend close.
 - Yoga default layout initialization, flex-basis precedence and duplicate cached-layout event counting.
@@ -51,6 +61,7 @@ All notable changes to Tenon are documented here. The project is pre-1.0; public
 
 ### Performance
 
+- Pure pointer movement no longer invalidates the whole Gio frame cache; static documents replay their cached frame while real hover, press, drag, wheel, keyboard and cancellation changes still repaint. This removes a major source of pointer-rate-dependent stutter in buttons and dropdowns.
 - Added lifecycle allocation benchmarks, 50-cycle subscription cleanup verification and a 200-cycle complex-tree heap trend check.
 - Added reproducible 500-row startup and static idle-frame benchmarks with explicit native-window and GPU measurement boundaries.
 - Added checked 100k-row virtual-list startup and bidirectional-scroll benchmarks, verifying that only the 17-row visible/overscan window mounts.
@@ -60,6 +71,9 @@ All notable changes to Tenon are documented here. The project is pre-1.0; public
 
 ### Verification
 
+- Added complete Yoga enum/length mapping, generic numeric, reset, precedence, DPI and real-bounds regressions, plus all-icon geometry parsing and expanded 59-component lifecycle fixtures.
+- Added production MouseDown coverage for every playground direction and justification, repeated Select changes, maximum Gap, Wrap on/off and narrow viewports; `Harness.Hit` exposes the same hit-test result for diagnostics. Added 16 direction/RTL/wrap combinations with post-change hit checks, AlignSelf/AlignContent combinations, content-box padding and reset coverage.
+- Built and executed the Tenon documentation application natively and as WebAssembly; local Chrome verified home, component, icon and Yoga pages through real pointer input and Canvas captures.
 - Added curated Yoga 3.2.1 upstream fixtures.
 - Added external consumer, hot-reload, lifecycle, accessibility, BiDi and real Gio window tests.
 - Added an external versioned-plugin consumer that executes payload validation and close/reactivate lifecycle checks in the release script; equivalent CI coverage is configured. The release script also rejects development `replace` directives in `backend/g3n/go.mod` with `GOWORK=off`.

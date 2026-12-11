@@ -10,6 +10,9 @@ Start with the [English README](../README.md) or [中文 README](../README.zh-CN
 | Compose components and use hooks / 组件与 Hooks | [UI API](../pkg/ui/README.md) · [Component example](../example/component) |
 | Bind data to controls / 数据绑定 | [Value / Bind](../pkg/value/README.md) |
 | Use themed widgets / 主题控件 | [shadcn components](../pkg/shadcn/README.md) · [Showcase](../example/accordion) |
+| Explore the live documentation / 浏览自举文档 | [Tenon docs app](../example/docs) · [GitHub Pages](https://sjm1327605995.github.io/tenon/) |
+| Use every Yoga layout property / 使用完整 Yoga 属性 | [Yoga CSS guide](YOGA_CSS.md) |
+| Browse Lucide icons / 浏览完整图标集 | [Icon package](../pkg/icons/README.md) · [Tenon docs app](../example/docs) |
 | Use struct declarations / 可选结构体声明 | [Declaration API](../pkg/decl/README.md) |
 | Add navigation / 路由导航 | [Router](../pkg/router) · [Example](../example/router) |
 | Understand or change the engine / 理解或修改引擎 | [Architecture](../ARCHITECTURE.md) · [Contributing](../CONTRIBUTING.md) |
