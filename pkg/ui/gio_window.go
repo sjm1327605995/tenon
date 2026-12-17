@@ -146,7 +146,9 @@ func (w *gioWindowRuntime) frame(e app.FrameEvent) {
 	e.Frame(&w.ops)
 	if captureGioFrame(g) {
 		if w.group != nil {
-			w.group.close()
+			// Window.Perform waits for the target window's event thread. Do not block
+			// the global frame lock while another window is waiting to render.
+			go w.group.close()
 		} else {
 			w.win.Perform(system.ActionClose)
 		}
