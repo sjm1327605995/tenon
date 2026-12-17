@@ -76,6 +76,24 @@ func TestDocsApplicationNavigationThemeAndSearch(t *testing.T) {
 	}
 }
 
+func TestDocsHomeNarrowViewportDoesNotClipContent(t *testing.T) {
+	h := ui.Mount(ui.Render(&docsApp{}), 463, 760)
+	defer h.Close()
+	for _, text := range []string{"让布局与渲染各就其位。", "统一生命周期渲染端"} {
+		bounds := h.Root().ByText(text).Bounds()
+		if bounds.X < 0 || bounds.X+bounds.W > 463 {
+			t.Fatalf("%q clipped at %+v", text, bounds)
+		}
+	}
+	code := h.Root().Find(func(q *ui.Query) bool { return strings.HasPrefix(q.AllText(), "func Profile()") })
+	if !code.Exists() || code.Bounds().X+code.Bounds().W > 463 {
+		t.Fatalf("narrow hero code clipped: %+v", code.Bounds())
+	}
+	if h.Root().ByText("GitHub ↗").Exists() {
+		t.Fatal("narrow header kept the overflowing GitHub action")
+	}
+}
+
 func TestIconFilterIsBounded(t *testing.T) {
 	if got := filteredIcons(""); len(got) != 96 {
 		t.Fatalf("unfiltered icon render count = %d, want 96", len(got))

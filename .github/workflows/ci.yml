@@ -169,6 +169,7 @@ jobs:
       - name: go test
         run: go test ./...
       - name: Real Gio BiDi window smoke
+        timeout-minutes: 3
         shell: bash
         env:
           TENON_CAPTURE: ${{ runner.temp }}/tenon-bidi-${{ matrix.os }}.png
@@ -183,6 +184,7 @@ jobs:
           path: ${{ runner.temp }}/tenon-bidi-${{ matrix.os }}.png
           if-no-files-found: error
       - name: Real Gio multiwindow smoke
+        timeout-minutes: 3
         shell: bash
         env:
           TENON_CAPTURE: ${{ runner.temp }}/tenon-multiwindow-${{ matrix.os }}.png
@@ -197,6 +199,7 @@ jobs:
           path: ${{ runner.temp }}/tenon-multiwindow-${{ matrix.os }}.png
           if-no-files-found: error
       - name: Real Gio component catalog smoke
+        timeout-minutes: 3
         shell: bash
         env:
           TENON_CAPTURE: ${{ runner.temp }}/tenon-catalog-${{ matrix.os }}.png
@@ -211,6 +214,7 @@ jobs:
           path: ${{ runner.temp }}/tenon-catalog-${{ matrix.os }}.png
           if-no-files-found: error
       - name: Real Gio gradient and image-filter smoke
+        timeout-minutes: 3
         shell: bash
         env:
           TENON_CAPTURE: ${{ runner.temp }}/tenon-gradient-${{ matrix.os }}.png
@@ -225,6 +229,7 @@ jobs:
           path: ${{ runner.temp }}/tenon-gradient-${{ matrix.os }}.png
           if-no-files-found: error
       - name: Real Gio tilted 3D card smoke
+        timeout-minutes: 3
         shell: bash
         env:
           TENON_CAPTURE: ${{ runner.temp }}/tenon-card3d-${{ matrix.os }}.png
@@ -239,6 +244,7 @@ jobs:
           path: ${{ runner.temp }}/tenon-card3d-${{ matrix.os }}.png
           if-no-files-found: error
       - name: Real Gio projected-image smoke
+        timeout-minutes: 3
         shell: bash
         env:
           TENON_CAPTURE: ${{ runner.temp }}/tenon-projected-${{ matrix.os }}.png

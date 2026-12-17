@@ -83,6 +83,7 @@ func (a *docsApp) Render() ui.NodeSource {
 }
 
 func (a *docsApp) header(theme ui.Theme) *ui.Node {
+	viewport := ui.Viewport()
 	nav := func(page, label string) *ui.Node {
 		style := []ui.StyleOpt{ui.TextColor(theme.MutedForeground)}
 		if a.page == page {
@@ -98,10 +99,10 @@ func (a *docsApp) header(theme ui.Theme) *ui.Node {
 		nav("components", "组件"), nav("layout", "Yoga CSS"), nav("icons", "图标"),
 		ui.Div(ui.Style(ui.Grow(1))),
 		shadcn.Button(shadcn.ButtonProps{Variant: shadcn.Outline, OnClick: func() { a.update(func() { a.dark = !a.dark }) }}, ui.Text("明暗主题")),
-		shadcn.Button(shadcn.ButtonProps{Variant: shadcn.Ghost, OnClick: func() {
+		ui.If(viewport.W >= 600, shadcn.Button(shadcn.ButtonProps{Variant: shadcn.Ghost, OnClick: func() {
 			ui.SetClipboardText("https://github.com/sjm1327605995/tenon")
 			shadcn.Toast("GitHub 链接已复制", "在浏览器中打开仓库")
-		}}, ui.Text("GitHub ↗")),
+		}}, ui.Text("GitHub ↗"))),
 	)
 }
 

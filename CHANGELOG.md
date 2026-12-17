@@ -30,7 +30,7 @@ All notable changes to Tenon are documented here. The project is pre-1.0; public
 ### Fixed
 
 - Layout style replacement now clears removed Yoga values, preserves shorthand-to-edge precedence, scales all point families with DPI and keeps percentage units intact.
-- Hero documentation layout now allows shrinking without pushing the code panel outside the viewport.
+- Hero documentation layout now allows shrinking without pushing the code panel outside the viewport. Narrow screens stack the hero and feature cards, use two-column metrics, and hide the overflowing GitHub action; a 463px viewport regression covers content bounds.
 - Documentation Select styling now uses `SelectProps.Style` instead of modifying a multi-root Fragment, preventing overlay expansion from panicking the runtime. Select is now driven directly by props when controlled, avoiding stale labels and an Effect-synchronization render after resets or external value changes.
 - Yoga playground columns now grow to their content height and clip overflow, preventing demo boxes from covering selector hit targets; Wrap and maximum Gap have observable layout regressions.
 - Floating panels and Switch now expose their usable/checked state immediately instead of depending on first measurement or an animation frame becoming visible; added first-frame paint and immediate thumb-position regressions.
