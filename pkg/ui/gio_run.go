@@ -2,6 +2,8 @@ package ui
 
 import (
 	"image"
+	"os"
+	"runtime"
 	"time"
 
 	"gioui.org/app"
@@ -69,7 +71,22 @@ func gioWindowOptions(cfg windowConfig) []app.Option {
 }
 
 func gioRun(root *Node, cfg windowConfig) {
-	newGioWindowRuntime(root, cfg).run()
+	runGioMain(newGioWindowRuntime(root, cfg).run)
+}
+
+// runGioMain gives macOS's Cocoa event loop to the main goroutine, as required by
+// Gio. Window loops run separately; after the last window closes and its cleanup
+// has completed, the process exits because NSApplication.run does not return.
+func runGioMain(wait func()) {
+	if runtime.GOOS != "darwin" {
+		wait()
+		return
+	}
+	go func() {
+		wait()
+		os.Exit(0)
+	}()
+	app.Main()
 }
 
 // caretBlinkPeriod 是光标闪烁的半周期，须与 caretVisible() 的判据一致。

@@ -185,6 +185,6 @@ func RunWindows(roots ...*Node) error {
 			window.run()
 		}()
 	}
-	wg.Wait()
+	runGioMain(wg.Wait)
 	return nil
 }

@@ -1,5 +1,10 @@
 # Runtime lifecycle
 
+## Gio platform entry
+
+On macOS, `runGioMain` calls Gio `app.Main()` on the main goroutine and runs window event loops separately. When the last window closes, its deferred cleanup completes before the process exits, matching Cocoa's non-returning `NSApplication.run` behavior. Other platforms keep the direct blocking window loop. The same helper is shared by `Run` and `RunWindows`.
+
+
 Tenon has two deliberately different runtime contracts. `BackendRuntime` drives a retained UI tree; `Scene3DRuntime` coordinates native 3D components. Their similarly named `Close` methods are not interchangeable.
 
 ## UI: `BackendRuntime`
