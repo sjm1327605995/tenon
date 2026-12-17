@@ -6,16 +6,16 @@ This matrix distinguishes implementation, configured CI and executed verificatio
 
 | Backend | Platform | Build and tests | Real-window verification |
 | --- | --- | --- | --- |
-| Gio | Windows | Passing locally; Windows CI configured | Accordion, BiDi, real two-window, interactive-catalog and gradient/filter captures passed locally; BiDi, multiwindow, catalog, gradient/filter, tilted 3D-card and projected-image smoke jobs configured in CI |
-| Gio | macOS | macOS CI configured | BiDi, multiwindow, catalog and gradient/filter smoke jobs configured; not yet executed remotely |
+| Gio | Windows | Passed locally and in remote CI | BiDi, multiwindow, catalog, gradient/filter, tilted 3D-card and projected-image window captures passed |
+| Gio | macOS | Passed in remote CI | Cocoa main-loop startup and asynchronous group close are covered by BiDi, multiwindow, catalog, gradient/filter, tilted 3D-card and projected-image captures |
 | Gio | Linux | Ubuntu build-test and race passed remotely at `f30269f`; WSL root race passed locally after excluding six named headless GPU pixel tests, so full race is not claimed locally | BiDi, real two-window, interactive-catalog, gradient/filter and tilted 3D-card captures passed locally in WSLg; Xvfb accordion, gradient/filter, tilted 3D-card and projected-image screenshot jobs are configured but not yet executed remotely |
 | G3N | Windows | Requires CGO, MinGW-w64 and G3N's native runtime | Not verified in the current environment (`CGO_ENABLED=0`) |
 | G3N | macOS | Requires CGO, OpenAL and Vorbis | Not verified; no dedicated CI job yet |
-| G3N | Linux | Build, full tests and race passed locally in WSL with CGO/GCC; Ubuntu CI configured with G3N's documented native dependencies | Native plugin, failed-mount/two-cycle close-remount, SVG UI parity and projected-image windows passed locally in WSLg; Xvfb smokes configured in CI but not yet executed remotely |
+| G3N | Linux | Passed locally in WSL and in remote Ubuntu CI | Build, tests, race, native plugin, failed-mount/remount, UI parity and projected-image windows passed; the CI job also installs and verifies Gio's native dependencies |
 
 ## Remote CI evidence
 
-[CI run 45042687522](https://github.com/sjm1327605995/tenon/actions/runs/45042687522) completed successfully for commit `f30269f`: Ubuntu `build-test`, including `go test -race ./...`, passed. [CI run 45792815811](https://github.com/sjm1327605995/tenon/actions/runs/45792815811) is the current run: its Gio desktop jobs and artifacts pass, but `build-test-g3n` fails at `go build`. The job log and artifact downloads require an authenticated GitHub session, so no G3N remote success is claimed and the exact compiler error still needs inspection.
+[CI run 50013735201](https://github.com/sjm1327605995/tenon/actions/runs/50013735201) completed successfully at `0b91364`: Ubuntu `build-test` including race, Windows, macOS real-window captures and native G3N all passed. [Documentation run 50013739245](https://github.com/sjm1327605995/tenon/actions/runs/50013739245) also succeeded and deployed the WASM documentation application. Earlier failures exposed missing Gio native dependencies and Cocoa lifecycle issues; their logs and resulting fixes are recorded in `CHANGELOG.md`.
 
 ## Rendering capabilities
 
