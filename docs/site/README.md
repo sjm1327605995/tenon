@@ -26,4 +26,4 @@ go run ./scripts/docsite
 - 页面：`example/docs/home.go`、`components.go`、`layout.go` 和 `app.go`。
 - 部署：`scripts/build-docs.sh` 构建压缩 WASM，`.github/workflows/docs.yml` 发布到 GitHub Pages。
 
-`docs/site/tenon.wasm*` 和 `wasm_exec.js` 是本地/CI 构建产物，不提交到版本库。Pages 远程部署仍需在仓库 Settings → Pages 中选择 GitHub Actions，并以实际工作流结果为准。
+`docs/site/tenon.wasm*` 和 `wasm_exec.js` 是本地/CI 构建产物，不提交到版本库。仓库 Pages 已设置为 GitHub Actions 部署，目标地址为 `https://sjm1327605995.github.io/tenon/`；实际可用性仍以最新工作流和浏览器访问结果为准。

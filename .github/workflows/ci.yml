@@ -260,12 +260,27 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
-      - name: Install G3N build deps
+      - name: Install G3N and Gio build deps
         run: |
           sudo apt-get update
           sudo apt-get install -y \
+            pkg-config libwayland-dev libx11-dev libx11-xcb-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev \
+            libgles2-mesa-dev libegl1-mesa-dev libffi-dev \
+            libxcursor-dev libxfixes-dev libvulkan-dev \
             xorg-dev libgl1-mesa-dev libopenal1 libopenal-dev \
             libvorbis0a libvorbis-dev libvorbisfile3 xvfb xauth
+      - name: Verify native dependencies resolve
+        run: |
+          missing=""
+          for p in egl wayland-egl wayland-client wayland-cursor \
+                   x11 xkbcommon xkbcommon-x11 x11-xcb xcursor xfixes; do
+            pkg-config --exists "$p" || missing="$missing $p"
+          done
+          if [ -n "$missing" ]; then
+            echo "Missing native pkg-config packages:$missing"
+            exit 1
+          fi
       - name: gofmt
         working-directory: backend/g3n
         run: |
