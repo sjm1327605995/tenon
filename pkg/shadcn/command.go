@@ -48,11 +48,16 @@ func command(p CommandProps) *ui.Node {
 	}
 
 	rows := []*ui.Node{ui.Style(ui.Column), ui.ArrowNav(ui.NavVertical)}
+	var firstMatch *CommandItem
 	for _, it := range p.Items {
 		if query != "" && !strings.Contains(strings.ToLower(it.Label), strings.ToLower(query)) {
 			continue
 		}
 		item := it
+		if firstMatch == nil {
+			cp := item
+			firstMatch = &cp
+		}
 		rows = append(rows, menuRow(item.Label, func() {
 			if item.OnSelect != nil {
 				item.OnSelect()
@@ -61,6 +66,10 @@ func command(p CommandProps) *ui.Node {
 				p.OnClose()
 			}
 		}))
+	}
+	if firstMatch == nil {
+		rows = append(rows, ui.Div(ui.Style(ui.PaddingXY(12, 24), ui.ItemsCenter, ui.JustifyCenter),
+			ui.Text("No results found.", ui.FontSize(13), ui.TextColor(th.MutedForeground))))
 	}
 
 	box := []*ui.Node{
@@ -75,6 +84,17 @@ func command(p CommandProps) *ui.Node {
 				ui.Style(ui.Grow(1), ui.Height(40), ui.Bg(th.Popover), ui.TextColor(th.Foreground),
 					ui.FontSize(14), ui.ItemsCenter),
 				ui.Value(query), ui.OnChange(setQuery), ui.Placeholder(placeholder),
+				ui.OnSubmit(func(string) {
+					if firstMatch == nil {
+						return
+					}
+					if firstMatch.OnSelect != nil {
+						firstMatch.OnSelect()
+					}
+					if p.OnClose != nil {
+						p.OnClose()
+					}
+				}),
 			),
 		),
 		ui.Div(ui.Style(ui.Height(1), ui.Bg(th.Border))),

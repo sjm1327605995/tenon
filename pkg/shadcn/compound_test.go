@@ -314,3 +314,47 @@ func TestInputAndInputGroupFocusCallbacks(t *testing.T) {
 		t.Fatalf("after moving to InputGroup: focus=%d blur=%d", focusCount, blurCount)
 	}
 }
+
+func TestFormInputAndButtonShortcuts(t *testing.T) {
+	var submitted string
+	app := func(_ struct{}) *ui.Node {
+		form := ui.UseForm(
+			map[string]string{"username": ""},
+			map[string]func(string) string{
+				"username": func(v string) string {
+					if len(v) < 3 {
+						return "at least 3 chars"
+					}
+					return ""
+				},
+			},
+		)
+		return ui.ThemeProvider(ThemePreset("zinc", false),
+			ui.Div(ui.Style(ui.Column, ui.Gap(10), ui.Padding(16)),
+				FormInput(form, "username", "Username", "tenon"),
+				ui.Div(ui.Style(ui.Row, ui.Gap(8)),
+					OutlineButton("Reset", form.Reset),
+					TextButton("Save", func() {
+						form.Submit(func(v map[string]string) { submitted = v["username"] })
+					}),
+				),
+			),
+		)
+	}
+	h := ui.MountDefault(ui.Use(app, struct{}{}))
+	defer h.Close()
+
+	h.Root().ByText("Save").Click()
+	if submitted != "" || !h.Root().ByText("at least 3 chars").Exists() {
+		t.Fatalf("expected FormInput error on invalid submit, texts=%v", h.Root().Texts())
+	}
+	h.Root().ByPlaceholder("tenon").SetValue("alice")
+	h.Root().ByText("Save").Click()
+	if submitted != "alice" || h.Root().ByText("at least 3 chars").Exists() {
+		t.Fatalf("expected valid FormInput submit: submitted=%q", submitted)
+	}
+	h.Root().ByText("Reset").Click()
+	if h.Root().ByPlaceholder("tenon").Value() != "" {
+		t.Fatal("OutlineButton Reset did not clear FormInput")
+	}
+}

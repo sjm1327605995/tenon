@@ -107,6 +107,7 @@ shadcn: func Command(p CommandProps) *ui.Node
 shadcn: func ContextMenu(trigger *ui.Node, items []MenuItem) *ui.Node
 shadcn: func DataTable(p DataTableProps) *ui.Node
 shadcn: func DatePicker(p DatePickerProps) *ui.Node
+shadcn: func DestructiveButton(text any, onClick func()) *ui.Node
 shadcn: func Dialog(p DialogProps, children ...*ui.Node) *ui.Node
 shadcn: func DialogClose(children ...*ui.Node) *ui.Node
 shadcn: func DialogContent(children ...*ui.Node) *ui.Node
@@ -135,6 +136,8 @@ shadcn: func DropdownMenuTrigger(children ...*ui.Node) *ui.Node
 shadcn: func Empty(p EmptyProps, actions ...*ui.Node) *ui.Node
 shadcn: func Field(p FieldProps, control *ui.Node) *ui.Node
 shadcn: func Form(p FormProps) *ui.Node
+shadcn: func FormInput(form *ui.FormState, name, label, placeholder string) *ui.Node
+shadcn: func GhostButton(text any, onClick func()) *ui.Node
 shadcn: func H1(s string) *ui.Node
 shadcn: func H2(s string) *ui.Node
 shadcn: func H3(s string) *ui.Node
@@ -155,6 +158,7 @@ shadcn: func Menubar(menus []MenubarMenu) *ui.Node
 shadcn: func Muted(s string) *ui.Node
 shadcn: func MutedColor() ui.StyleOpt
 shadcn: func NavigationMenu(items []NavItem) *ui.Node
+shadcn: func OutlineButton(text any, onClick func()) *ui.Node
 shadcn: func P(s string) *ui.Node
 shadcn: func Pagination(p PaginationProps) *ui.Node
 shadcn: func PieChart(p PieChartProps) *ui.Node
@@ -169,6 +173,7 @@ shadcn: func RadioGroupItem(value, label string) *ui.Node
 shadcn: func RadioGroupRoot(p RadioGroupRootProps, children ...*ui.Node) *ui.Node
 shadcn: func Resizable(p ResizableProps) *ui.Node
 shadcn: func ScrollArea(height float32, children ...*ui.Node) *ui.Node
+shadcn: func SecondaryButton(text any, onClick func()) *ui.Node
 shadcn: func Select(p SelectProps) *ui.Node
 shadcn: func SelectContent(children ...*ui.Node) *ui.Node
 shadcn: func SelectItem(value, label string) *ui.Node
@@ -408,6 +413,18 @@ ui: func (c windowConfig) MaxSize() (w, h int)
 ui: func (c windowConfig) MinSize() (w, h int)
 ui: func (c windowConfig) Size() (w, h int)
 ui: func (c windowConfig) Title() string
+ui: func (f *FormState) Dirty() bool
+ui: func (f *FormState) Error(name string) string
+ui: func (f *FormState) OnBlur(name string) func()
+ui: func (f *FormState) OnChange(name string) func(string)
+ui: func (f *FormState) Reset()
+ui: func (f *FormState) Set(name, value string)
+ui: func (f *FormState) Submit(fn func(values map[string]string)) bool
+ui: func (f *FormState) Touch(name string)
+ui: func (f *FormState) Touched(name string) bool
+ui: func (f *FormState) Valid() bool
+ui: func (f *FormState) Validate() bool
+ui: func (f *FormState) Value(name string) string
 ui: func (f *gioFont) Measure(s string, lineH float64) float32
 ui: func (f *gioFont) Metrics() (float32, bool, bool)
 ui: func (f Scene3DAdapterFunc) Adapt3D(node *GameNode3D) (Game3DComponent, error)
@@ -782,8 +799,10 @@ ui: func TranslateXY(x, y float32) StyleOpt
 ui: func TranslateZ(z float32) StyleOpt
 ui: func TrapFocus() *Node
 ui: func Unset() Length
+ui: func UseAsync[T any](fn func(context.Context) (T, error), deps ...any) AsyncState[T]
 ui: func UseCallback[F any](fn F, deps ...any) F
 ui: func UseContext[T any](c *Context[T]) T
+ui: func UseDebounce[T any](value T, delay time.Duration) T
 ui: func UseEffect(fn func() Cleanup, deps ...any)
 ui: func UseElapsed() float32
 ui: func UseElapsedActive(active bool) float32
@@ -791,6 +810,7 @@ ui: func UseEnterTransition(durationMs float32) float32
 ui: func UseEscape(active bool, fn func())
 ui: func UseFocus() (*Node, func())
 ui: func UseFocusState() (focused bool, attrs *Node)
+ui: func UseForm(initial map[string]string, validators map[string]func(string) string) *FormState
 ui: func UseInteraction() (hovered, pressed bool, attrs *Node)
 ui: func UseMeasure() (*Node, Rect)
 ui: func UseMemo[T any](create func() T, deps ...any) T
@@ -803,6 +823,7 @@ ui: func UseState[T any](initial T) (T, func(T))
 ui: func UseStoreEq[T any, S any](s *Store[T], selector func(T) S, equals func(S, S) bool) S
 ui: func UseStore[T any, S any](s *Store[T], selector func(T) S) S
 ui: func UseTheme() Theme
+ui: func UseToggle(initial bool) (bool, func(), func(bool))
 ui: func UseTransition(visible bool, durationMs float32) (bool, float32)
 ui: func UseTween(target, durationMs float32, ease Easing) float32
 ui: func UseValue[T any](source values.Value[T]) T
@@ -832,6 +853,7 @@ ui: func ZIndex(v int) StyleOpt
 ui: type AccessibilityNode struct { Role AccessibilityRole Label string Value string Enabled bool Focused bool Selected bool HasSelected bool Bounds Rect Parent int }
 ui: type AccessibilityPainter interface { PushAccessibility(AccessibilityNode) PopAccessibility() }
 ui: type AccessibilityRole uint8
+ui: type AsyncState[T any] struct { Data T Err error Loading bool Reload func() }
 ui: type Backend interface { NewFont(px float32, weight int, italic bool) FontFace NewBitmap(img image.Image) Bitmap NewVecPath(svgPath string, scale float32) VecPath Run(root *Node, cfg WindowConfig) }
 ui: type BackendCapabilities struct { SVGPaths bool RoundedClipping bool LayerTransforms bool ExactProjection bool Accessibility bool }
 ui: type BackendCapabilityProvider interface{ Capabilities() BackendCapabilities }
@@ -848,6 +870,7 @@ ui: type Easing func(float32) float32
 ui: type Fiber struct{}
 ui: type FocusRef struct{}
 ui: type FontFace interface { Measure(s string, lineH float64) float32 Metrics() (ascent float32, fauxBold, fauxItalic bool) }
+ui: type FormState struct{}
 ui: type Game3DComponent interface { Update(time.Duration) Close() }
 ui: type Game3DNodeKind uint8
 ui: type GameNode3D struct { Kind Game3DNodeKind Mesh *Mesh3DProps Camera *Camera3DProps Light *Light3DProps Native any PluginName string PluginVersion int }
