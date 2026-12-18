@@ -27,11 +27,12 @@ import (
 
 // gioIMEState 记录上次发布给输入法的状态，避免每帧重复 Execute。
 type gioIMEState struct {
-	tag     event.Tag
-	snippet key.Snippet
-	sel     key.Range
-	caret   key.Caret
-	valid   bool
+	tag      event.Tag
+	snippet  key.Snippet
+	sel      key.Range
+	caret    key.Caret
+	valid    bool
+	keyboard bool
 }
 
 var gioIME = gioIMEState{tag: gioTag}
@@ -112,6 +113,7 @@ func (m *gioIMEState) applyEdits(g *game, in *gioInput) {
 // sync 把聚焦输入框的选区/光标位置与上下文文本发布给输入法。无聚焦输入框时清空状态。
 func (m *gioIMEState) sync(src gioinput.Source, g *game) {
 	rn := focusedInput(g)
+	m.syncKeyboard(src, rn != nil)
 	if rn == nil {
 		m.valid = false
 		m.snippet = key.Snippet{}
@@ -132,6 +134,14 @@ func (m *gioIMEState) sync(src gioinput.Source, g *game) {
 		src.Execute(key.SelectionCmd{Tag: m.tag, Range: sel, Caret: caret})
 	}
 	m.sendSnippet(src, val, key.Range{Start: 0, End: utf8.RuneCountInString(val)})
+}
+
+func (m *gioIMEState) syncKeyboard(src interface{ Execute(gioinput.Command) }, active bool) {
+	if m.keyboard == active {
+		return
+	}
+	m.keyboard = active
+	src.Execute(key.SoftKeyboardCmd{Show: active})
 }
 
 // sendSnippet 把 [rng) 范围内的文本发给输入法（仅在与上次不同时发）。

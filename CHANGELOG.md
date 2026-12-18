@@ -38,6 +38,7 @@ All notable changes to Tenon are documented here. The project is pre-1.0; public
 - Floating panels and Switch now expose their usable/checked state immediately instead of depending on first measurement or an animation frame becoming visible; added first-frame paint and immediate thumb-position regressions.
 - Documentation WASM uses content-hashed manifests and cache revalidation so updated packages cannot be confused with stale browser code.
 - Gio now enters `app.Main()` on the macOS main goroutine for both single- and multi-window runs; the final window completes cleanup before process exit, fixing Cocoa windows that never produced capture frames. Multi-window group closure is asynchronous so blocking `Window.Perform` calls cannot deadlock against the global frame lock.
+- Gio IME now emits `key.SoftKeyboardCmd` on input focus changes. WebAssembly explicitly activates the hidden textarea, restoring real keyboard search and editing instead of leaving key events on `BODY`; focus-state commands are deduplicated and regression-tested.
 - Hook nil interface handling, Store source switching, duplicate-key cleanup and runtime-owned scheduling.
 - Multiple runtime input, scale, focus, animation and viewport isolation, including out-of-order backend close.
 - Yoga default layout initialization, flex-basis precedence and duplicate cached-layout event counting.
