@@ -220,11 +220,11 @@ func (a *docsApp) playgroundStyle() []ui.StyleOpt {
 	opts := []ui.StyleOpt{ui.WidthPct(100), ui.MaxWidth(560), ui.Shrink(1), ui.MinHeight(280), ui.Padding(a.playPadding), ui.Gap(a.playGap), ui.Bg(a.theme().Muted), ui.Radius(12), ui.Clip}
 	switch a.playDirection {
 	case "column":
-		opts = append(opts, ui.Column)
+		opts = append(opts, ui.Column, ui.Height(560))
 	case "row-reverse":
 		opts = append(opts, ui.RowReverse)
 	case "column-reverse":
-		opts = append(opts, ui.ColumnReverse)
+		opts = append(opts, ui.ColumnReverse, ui.Height(560))
 	default:
 		opts = append(opts, ui.Row)
 	}
