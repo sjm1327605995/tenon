@@ -124,3 +124,24 @@ func TestDocsAppFromEnv(t *testing.T) {
 		t.Fatalf("newDocsAppFromEnv() = dark:%v page:%q selected:%q", app.dark, app.page, app.selected)
 	}
 }
+
+func TestDocsGlobalCommandShortcut(t *testing.T) {
+	app := &docsApp{}
+	h := ui.Mount(ui.Render(app), 1280, 900)
+	defer h.Close()
+
+	if len(h.Overlays()) != 0 {
+		t.Fatal("command palette should start closed")
+	}
+	h.Shortcut(ui.ModShortcut, ui.KeyK)
+	if !app.globalCommand || len(h.Overlays()) == 0 {
+		t.Fatal("Ctrl+K did not open global command palette")
+	}
+	h.Overlays()[0].ByKind("input").SetValue("Tabs")
+	if !h.Overlays()[0].ByText("Tabs").Click() {
+		t.Fatal("failed to select Tabs from global command palette")
+	}
+	if app.globalCommand || app.page != "components" || app.selected != "Tabs" {
+		t.Fatalf("command palette navigation failed: open=%v page=%q selected=%q", app.globalCommand, app.page, app.selected)
+	}
+}

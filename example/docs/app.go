@@ -16,6 +16,7 @@ type docsApp struct {
 	page, selected string
 	query, copied  string
 	dark           bool
+	globalCommand  bool
 	previewText    string
 	previewOTP     string
 	previewChecked bool
@@ -68,6 +69,9 @@ func (a *docsApp) Render() ui.NodeSource {
 	if !a.playReady {
 		a.resetPlayground()
 	}
+	ui.UseShortcut(true, ui.ModShortcut, ui.KeyK, func() {
+		a.update(func() { a.globalCommand = !a.globalCommand })
+	})
 	theme := a.theme()
 	content := ui.Div(ui.Style(ui.Grow(1), ui.MinHeight(0)),
 		a.homePage(), a.componentsPage(), a.layoutPage(), a.iconsPage())
@@ -82,7 +86,36 @@ func (a *docsApp) Render() ui.NodeSource {
 		ui.Div(ui.Style(ui.Height(1), ui.WidthPct(100), ui.Bg(theme.Border))),
 		ui.Div(ui.Style(ui.Grow(1), ui.MinHeight(0)), content),
 	)
-	return ui.ThemeProvider(theme, root, shadcn.Toaster())
+	return ui.ThemeProvider(theme, root, a.globalCommandPalette(), shadcn.Toaster())
+}
+
+func (a *docsApp) globalCommandPalette() *ui.Node {
+	items := []shadcn.CommandItem{
+		{Label: "首页 · Home", OnSelect: func() { a.navigate("home") }},
+		{Label: "组件 · Components", OnSelect: func() { a.navigate("components") }},
+		{Label: "布局 · Yoga CSS", OnSelect: func() { a.navigate("layout") }},
+		{Label: "图标 · Icons", OnSelect: func() { a.navigate("icons") }},
+		{Label: "切换明暗主题 · Toggle Theme", OnSelect: func() { a.update(func() { a.dark = !a.dark }) }},
+	}
+	for _, component := range docComponents {
+		name := component.Name
+		items = append(items, shadcn.CommandItem{
+			Label: name,
+			OnSelect: func() {
+				a.update(func() {
+					a.page = "components"
+					a.selected = name
+					a.query = ""
+				})
+			},
+		})
+	}
+	return shadcn.Command(shadcn.CommandProps{
+		Open:        a.globalCommand,
+		Placeholder: "搜索组件或页面… (Ctrl+K)",
+		OnClose:     func() { a.update(func() { a.globalCommand = false }) },
+		Items:       items,
+	})
 }
 
 func (a *docsApp) header(theme ui.Theme) *ui.Node {
@@ -101,6 +134,12 @@ func (a *docsApp) header(theme ui.Theme) *ui.Node {
 			ui.Text("tenon", ui.FontSize(22), ui.Bold))),
 		nav("components", "组件"), nav("layout", "Yoga CSS"), nav("icons", "图标"),
 		ui.Div(ui.Style(ui.Grow(1))),
+		ui.If(viewport.W >= 720, shadcn.Button(shadcn.ButtonProps{Variant: shadcn.Outline, Size: shadcn.SizeSm, OnClick: func() {
+			a.update(func() { a.globalCommand = true })
+		}}, ui.Div(ui.Style(ui.Row, ui.ItemsCenter, ui.Gap(8)),
+			ui.Text("快速搜索…", ui.FontSize(13), ui.TextColor(theme.MutedForeground)),
+			shadcn.Kbd("⌘K"),
+		))),
 		shadcn.Button(shadcn.ButtonProps{Variant: shadcn.Outline, OnClick: func() { a.update(func() { a.dark = !a.dark }) }}, ui.Text("明暗主题")),
 		ui.If(viewport.W >= 600, shadcn.Button(shadcn.ButtonProps{Variant: shadcn.Ghost, OnClick: func() {
 			ui.SetClipboardText("https://github.com/sjm1327605995/tenon")
