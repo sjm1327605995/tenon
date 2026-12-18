@@ -1,60 +1,68 @@
 # Tenon
 
-Go 语言的声明式 GUI 工具包，提供可组合组件、响应式数据绑定、Yoga flex 布局和 Gio 渲染。使用普通 Go 代码编写桌面界面：函数组织 UI 树，链式方法设置样式与事件。
+**用纯 Go 写出 `shadcn/ui` 级别的现代原生桌面应用 —— 无 WebView、无 Electron、无 HTML/JS，Windows 与 WebAssembly 零 CGO 依赖。**
 
 [![Go](https://img.shields.io/badge/go-%3E%3D1.24-blue)](https://go.dev/)
+[![Pure Go Layout](https://img.shields.io/badge/yoga-纯%20Go%203.2.1-0ea5e9)](yoga)
+[![Components](https://img.shields.io/badge/shadcn%2Fui-59%20个组件-18181b)](pkg/shadcn)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [English](README.md) | **简体中文**
 
-[快速开始](#快速开始) · [API 选择](#api-选择) · [示例](#示例) · [文档](#文档) · [参与贡献](CONTRIBUTING.md)
+[在线文档 (WASM)](https://sjm1327605995.github.io/tenon/) · [快速开始](#快速开始) · [为什么选 Tenon](#为什么选-tenon) · [示例](#示例) · [文档](#文档与本地开发)
 
-**文档应用：**[GitHub Pages](https://sjm1327605995.github.io/tenon/)（启用 Pages 工作流后）· `go run ./example/docs` —— 整个文档界面均由 Tenon 实现，同时支持 WebAssembly 构建。
+| 浅色主题（Zinc） | 深色主题（Zinc） |
+| :---: | :---: |
+| ![Tenon 浅色主题](docs/screenshots/docs-light.png) | ![Tenon 深色主题](docs/screenshots/docs-dark.png) |
 
-## 特性
+---
 
-- **组件组合**：用 `VStack` / `HStack` 组织布局，链式添加样式与事件；需要字段和生命周期上下文时，内嵌 `ui.Component`。
-- **响应式数据**：将 `Value[T]`、`Bind[T]` 直接交给文本与输入框，调用 `Set` 同步界面；自定义数据源可通过实现接口接入。
-- **函数组件与 Hooks**：支持 `View`、`Use`、`Memo`，以及状态、副作用、上下文等 Hooks。
-- **主题组件**：提供表单、对话框、菜单、表格等 shadcn/ui 风格控件，以及明暗主题令牌与键盘交互。
-- **完整 Yoga 样式 API**：覆盖 Yoga 3.2.1 布局枚举和长度类型，包括 RTL、逻辑边缘、百分比约束、`display: contents`、盒模型、`flex-basis` 和独立行列间距；泛型 `Px` / `Pct` 保留单位，详见 [Yoga CSS 指南](docs/YOGA_CSS.md)。
-- **组件与图标生态**：59 个文档化组件条目及组合基元，2181 个 Lucide 名称（含别名）直接绘制为 Tenon 矢量路径。
-- **自举文档应用**：完整文档界面使用 Tenon 编写，可原生运行，也可压缩为 WebAssembly 部署到 GitHub Pages。
+## 为什么选 Tenon
 
-## 项目状态
+想用 Go 写现代桌面软件，通常要被迫二选一：**Electron / Wails** 需要塞进浏览器内核和一整套前端 JS/TS 工程；而传统 Go GUI 工具包要么布局写法繁琐，要么缺少现代设计系统。
 
-Tenon 正在持续开发，1.0 之前 API 可能调整。Gio 已提供基础无障碍语义，普通文本、输入框和 RichText 支持双向文字映射；完整双向文字与屏幕阅读器工作流和原生菜单仍属于待办。当前能力和限制以[路线图](ROADMAP.md)为准。
+Tenon 走的是第三条路：**类 React 组件与 Hooks + 纯 Go Yoga 3.2.1 Flexbox + Gio GPU 矢量渲染 + 59 个 `shadcn/ui` 组件**，从头到尾只写普通 Go。
+
+| 维度 | Tenon | Wails | Electron | Fyne | 原生 Gio |
+| --- | --- | --- | --- | --- | --- |
+| **开发语言** | **100% 纯 Go** | Go + JS/TS/HTML | JS/TS/HTML | Go | Go |
+| **WebView / 浏览器内核** | **无（GPU 原生绘制）** | 系统 WebView | 内置 Chromium | 无 | 无 |
+| **布局引擎** | **纯 Go Yoga Flexbox** | 浏览器 CSS | 浏览器 CSS | 自研盒布局 | 即时模式手算 |
+| **现代设计系统** | **59 个 `shadcn/ui` + 2181 图标** | 自行引入 | 自行引入 | 类 Material | 自行实现 |
+| **Windows / WASM CGO** | **零 CGO（`CGO_ENABLED=0`）** | 需 CGO / WebView2 | N/A | 必须 CGO | 零 CGO |
+| **核心依赖体积** | **仅 4 个直接依赖（不含 `yaegi`）** | Node + WebView | Node + Chromium | 较重 | 极简 |
+
+---
+
+## 核心特性
+
+- **统一且直觉的主推范式**：用函数组件 + Hooks（`UseState`、`UseEffect`、`UseMemo`、`UseContext`、`UseShortcut`）组织逻辑，用 Yoga Flexbox 声明布局，零模板语法、零代码生成。
+- **59 个 `shadcn/ui` 组件 + 无头原语底座**：清晰的三层架构（`pkg/primitives` → `pkg/ui` → `pkg/shadcn`），支持类 React 组合写法（`DialogRoot`、`TabsRoot`、`SelectRoot`、`AccordionRoot`、`PopoverRoot`、`SheetRoot`、`DrawerRoot`、`DropdownMenuRoot`、`RadioGroupRoot`），内置 5 套官方明暗色板（`zinc`、`slate`、`rose`、`blue`、`violet`）。
+- **核心零重依赖、免 CGO**：Yoga 3.2.1 为 100% 纯 Go 实现（无 C++ 绑定），Windows 与 WebAssembly 支持 `CGO_ENABLED=0` 直接编译；基于 `yaegi` 的热重载已拆分为独立子模块，主模块 `go.mod` 完全不引入 `yaegi`。
+- **桌面级交互细节**：`:focus-visible` 内缩焦点环、模态焦点陷阱、方向键导航、全局快捷键 `UseShortcut`（`Ctrl/Cmd+K`）、输入框原生撤销/重做（`Ctrl+Z` / `Ctrl+Shift+Z`）、中文 IME 与双向文本、10 万行虚拟滚动列表，以及无需窗口即可运行的无头测试套件 `ui.Mount`。
+- **按需重绘与增量布局**：静态帧自动降至 **0 次布局/秒、0 次重绘/秒**。
+
+---
 
 ## 快速开始
 
-### 环境要求
-
-- Go **1.24 或更高版本**。
-- Git，用于克隆示例。
-- 可打开窗口的桌面环境。Linux 还需安装[开发环境说明](CONTRIBUTING.md#development-setup)中的原生构建依赖。
-
-### 运行示例
+### 1. 运行交互式文档与组件预览
 
 ```sh
 git clone https://github.com/sjm1327605995/tenon.git
 cd tenon
-go run ./example/component
+go run ./example/docs
 ```
 
-这个示例展示内嵌组件、Context 与响应式输入。查看组件展示页可运行 `go run ./example/accordion`。
-
-### 创建应用
-
-在独立目录中初始化 Go 模块并添加依赖：
+### 2. 25 行纯 Go 写出你的第一个应用
 
 ```sh
-mkdir profile-app
-cd profile-app
-go mod init example.com/profile-app
+mkdir hello-tenon && cd hello-tenon
+go mod init example.com/hello-tenon
 go get github.com/sjm1327605995/tenon
 ```
 
-将以下代码保存为 `main.go`：
+保存为 `main.go`：
 
 ```go
 package main
@@ -62,127 +70,111 @@ package main
 import (
 	"github.com/sjm1327605995/tenon/pkg/shadcn"
 	ui "github.com/sjm1327605995/tenon/pkg/ui"
-	"github.com/sjm1327605995/tenon/pkg/value"
 )
 
-type Profile struct {
-	ui.Component
-	Name value.Bind[string]
-}
+func App(_ struct{}) *ui.Node {
+	name, setName := ui.UseState("Tenon")
+	dark, setDark := ui.UseState(false)
 
-func (p *Profile) Render() ui.NodeSource {
-	theme := p.Context().Theme()
-	return ui.VStack(12,
-		ui.Text("个人资料").FontSize(22),
-		shadcn.TextField(p.Name).Placeholder("姓名"),
-		ui.Text(p.Name),
-		shadcn.TextButton("清空", func() { p.Name.Set("") }),
-	).Width(360).Padding(24).Bg(theme.Card).TextColor(theme.CardForeground)
+	return ui.ThemeProvider(shadcn.ThemePreset("zinc", dark),
+		ui.Div(ui.Style(ui.Fill, ui.ItemsCenter, ui.JustifyCenter, ui.Bg(shadcn.ThemePreset("zinc", dark).Background)),
+			shadcn.Card(
+				shadcn.CardHeader(
+					shadcn.CardTitle("欢迎使用 Tenon"),
+					shadcn.CardDescription("纯 Go 原生渲染的 shadcn/ui 桌面界面。"),
+				),
+				shadcn.CardContent(
+					shadcn.Input(shadcn.InputProps{Value: name, Placeholder: "输入你的名字", OnChange: setName}),
+					ui.Text("你好，"+name+"！"),
+				),
+				shadcn.CardFooter(
+					shadcn.Button(shadcn.ButtonProps{Variant: shadcn.Outline, OnClick: func() { setDark(!dark) }}, ui.Text("切换明暗主题")),
+					shadcn.Button(shadcn.ButtonProps{OnClick: func() { setName("") }}, ui.Text("清空")),
+				),
+			).Style(ui.Width(380)),
+		),
+	)
 }
 
 func main() {
-	ui.WindowTitle("Tenon — 个人资料")
-	ui.WindowSize(480, 320)
-	ui.Run(ui.Render(&Profile{Name: value.New("Tenon")}))
+	ui.WindowTitle("Hello Tenon")
+	ui.WindowSize(520, 360)
+	ui.Run(ui.Use(App, struct{}{}))
 }
 ```
 
-启动应用：
+直接运行（Windows 下关闭 CGO 也可直接编译运行）：
 
 ```sh
 go run .
 ```
 
-编辑输入框会更新 `Name` 和下方文本；按钮通过 `Set` 修改同一个值。框架负责订阅与清理。
+---
 
-## API 选择
+## 三层架构
 
-**默认推荐**：应用页面和需要字段、生命周期的组件使用内嵌 `ui.Component`；无对象字段的可复用组件使用函数组件与 Hooks。结构体声明是可选语法，不建议在同一个组件边界混用多种组件身份。
+| 层级 | 包路径 | 职责 |
+| --- | --- | --- |
+| **无头交互原语** | [`pkg/primitives`](pkg/primitives) | 无样式状态机、焦点陷阱、方向键导航（可复用到任意设计系统） |
+| **核心引擎** | [`pkg/ui`](pkg/ui/README.md) + [`yoga`](yoga) | Node → Fiber → renderNode 运行时、Hooks、纯 Go Yoga 3.2.1、Gio GPU 绘制、无头测试工具 |
+| **组件与图标库** | [`pkg/shadcn`](pkg/shadcn/README.md) + [`pkg/icons`](pkg/icons/README.md) | 59 个 `shadcn/ui` 主题组件、设计令牌与 2181 个 Lucide 矢量图标 |
 
-| 场景 | 推荐入口 |
-| --- | --- |
-| 组件需要字段与生命周期上下文 | 内嵌 `ui.Component`，实现 `Render() ui.NodeSource`，通过 `ui.Render(instance)` 挂载；用 `Context()` 获取主题、窗口尺寸、副作用与调度能力。 |
-| 文本与输入框绑定 | 用 `value.New(initial)` 创建持久数据，传给 `ui.Text(source)`、`shadcn.TextField(binding)`；详见 [Value / Bind 指南](pkg/value/README.md)。 |
-| 函数组件与局部状态 | 使用 `ui.View(fn)` 或 `ui.Use(fn, props)`，配合 Hooks；详见 [UI API](pkg/ui/README.md)。 |
-| 希望通过具名字段声明布局 | 使用可选的[结构体声明 API](pkg/decl/README.md)，与普通 UI 节点共用运行时并可混用。 |
-
-将绑定值保存在组件字段或其他持久对象中，避免每次渲染时重新创建。值参与分支、布局计算时，用 `ui.UseValue(source)` 读取并订阅；单独调用 `Get()` 只读取快照。
-
-UI 状态在 UI 线程中读写。后台 goroutine 通过 `ui.Post(func() { ... })` 或组件 Context 的 `Post` 方法调度更新。组件挂载后才能获取 Context，卸载时其生命周期自动取消。
-
-## 可选 G3N 游戏后端
-
-默认渲染后端仍是 Gio。需要完整 3D 游戏场景时，可导入独立的 [`backend/g3n`](backend/g3n) 模块，由 G3N 提供场景、网格、模型、灯光、物理和音频，Tenon 负责声明式 UI：
-
-```go
-g3n.Use(g3n.Options{Launch: func(game *g3n.Game) {
-    // 使用 G3N 原生 API 创建游戏场景。
-}})
-ui.Run(ui.Text("Tenon UI on G3N"))
-```
-
-主模块不依赖 G3N；适配层不需要额外资源包或链接参数。`GameScene` 提供声明式 Camera、Mesh/Sphere/Cube、Material、Light 和 Transform 组件，支持资源共享、`value.Value` 属性绑定与 Spin 动画。`Scene3DPluginRegistry` 让内建组件和第三方插件共用统一生命周期；`Plugin3DVersion` 与 `RegisterPluginVersion` 精确匹配插件版本，可选 `Scene3DValidator` 在原生资源分配前校验 payload，`SupportsPlugin` 查询注册能力，未版本化的 `Plugin3D` 继续可用。构建、原生 3D 与插件示例见[后端说明](backend/g3n/README.md)。
+---
 
 ## 示例
 
-在仓库根目录运行：
+在仓库根目录可直接运行：
 
-| 示例 | 命令 | 内容 |
+| 示例 | 命令 | 展示内容 |
 | --- | --- | --- |
-| [快速开始](example/quickstart) | `go run ./example/quickstart` | 与上方完整应用相同的个人资料示例 |
-| [组件与绑定](example/component) | `go run ./example/component` | 内嵌 Component、Context、Value / Bind |
-| [简洁写法](example/simple) | `go run ./example/simple` | 函数组件、链式样式、输入提交与列表 |
-| [组件展示](example/accordion) | `go run ./example/accordion` | 可交互的 shadcn 风格文档页与明暗主题 |
-| [路由](example/router) | `go run ./example/router` | Push、Pop、Replace 栈式导航 |
-| [双向文字](example/bidi) | `go run ./example/bidi` | Hebrew、Arabic、RichText 与输入框 |
-| [渐变与滤镜](example/gradient) | `go run ./example/gradient` | 渐变、圆角裁剪、图片模糊与灰度 |
-| [版本化插件](example/plugin) | `go run ./example/plugin` | 公开插件校验、精确版本匹配与关闭/重挂载生命周期，无原生依赖 |
-| [文档应用](example/docs) | `go run ./example/docs` | Tenon 自绘文档、组件/图标搜索、明暗主题和实时 Yoga 预览 |
-| [组件目录](example/catalog) | `go run ./example/catalog` | 全部主要组件的可滚动、可操作目录 |
-| [多窗口](example/multiwindow) | `go run ./example/multiwindow` | 独立输入、IME、剪贴板与窗口生命周期 |
-| [3D 卡片](example/card3d) | `go run ./example/card3d` | 透视、共享相机与图片投影 |
-| [结构体声明](example/struct) | `go run ./example/struct` | 使用 Go 结构体声明布局的可选写法 |
+| **交互文档站** | `go run ./example/docs` | 59 个组件真实预览、2181 图标搜索、明暗主题切换、实时 Yoga Playground |
+| **组件目录** | `go run ./example/catalog` | 全部主要组件的可滚动交互演示 |
+| **快速开始** | `go run ./example/quickstart` | 极简个人资料窗口 |
+| **栈式路由** | `go run ./example/router` | `push`、`pop`、`replace` 页面导航 |
+| **多窗口** | `go run ./example/multiwindow` | 独立输入、IME、剪贴板与窗口生命周期 |
+| **双向文字与富文本** | `go run ./example/bidi` | 中文、阿拉伯文、希伯来文混排与选区 |
+| **3D 透视卡片** | `go run ./example/card3d` | 透视投影、阴影与圆角裁剪 |
 
-![Tenon 组件展示](docs/screenshots/accordion.png)
+---
 
-## 包结构
+## 可选与进阶模块
 
-| 包 | 职责 |
-| --- | --- |
-| [`pkg/ui`](pkg/ui/README.md) | 组件、Hooks、元素、样式、布局、输入、渲染和无头测试工具 |
-| [`pkg/value`](pkg/value/README.md) | 可扩展的 `Value[T]` / `Bind[T]`、静态与派生值、变化和校验钩子 |
-| [`pkg/shadcn`](pkg/shadcn/README.md) | 基于 `pkg/ui` 的主题组件库 |
-| [`pkg/decl`](pkg/decl/README.md) | 可选的结构体声明与组件边界自动转换 |
-| [`pkg/icons`](pkg/icons/README.md) | 固定版本的完整 Lucide 图标路径数据 |
-| [`pkg/router`](pkg/router) | 栈式导航、具名路由和路由参数 |
-| [`pkg/hotreload`](pkg/hotreload) | 基于 Yaegi 的实时预览与解释器导出 |
-| [`backend/g3n`](backend/g3n) | 可选 G3N 游戏后端，独立 Go module，不影响默认 Gio |
-| [`yoga`](yoga) | 纯 Go flex 布局引擎 |
+Tenon 保持主模块极简，以下能力均按需启用，不增加核心体积与学习成本：
 
-## 文档
+<details>
+<summary><strong>其他可选组件写法（对象组件 <code>ui.Component</code> 与结构体声明 <code>pkg/decl</code>）</strong></summary>
 
-- [文档索引](docs/README.md)：阅读路径、各包指南和历史设计资料。
-- [架构](ARCHITECTURE.md)：Node → Fiber → renderNode 模型与渲染后端边界。
-- [后端与平台支持](docs/PLATFORM_SUPPORT.md)：能力矩阵、已执行验证与待验证项目。
-- [路线图](ROADMAP.md)：已实现功能、限制与后续计划。
-- [变更记录](CHANGELOG.md)与[发布指南](docs/RELEASING.md)：公开变更与发布验收门槛。
-- [API 设计说明](docs/API_ERGONOMICS.md)：组件与数据绑定写法的设计依据。
-- [贡献指南](CONTRIBUTING.md)：环境搭建、测试与贡献流程。
+- **对象组件 + 响应式绑定**：偏好结构体字段和 `Value[T]` / `Bind[T]` 的项目可使用内嵌 `ui.Component`，见 [`example/component`](example/component) 与 [`pkg/value`](pkg/value/README.md)。
+- **结构体声明语法**：可选的具名字段布局语法，共用同一运行时，见 [`pkg/decl`](pkg/decl/README.md)。
 
-## 本地开发
+</details>
 
-在仓库根目录执行：
+<details>
+<summary><strong>进程内热重载（<code>pkg/hotreload</code> —— 独立 Go 子模块）</strong></summary>
+
+基于 `yaegi` 的实时预览模块已拆分为独立子模块 [`pkg/hotreload/go.mod`](pkg/hotreload/go.mod)，普通 Tenon 应用**完全不会**引入 `yaegi` 依赖。
+
+</details>
+
+<details>
+<summary><strong>原生 3D 游戏 UI 后端（<code>backend/g3n</code> —— 独立 Go 子模块）</strong></summary>
+
+在 G3N 原生 3D 场景之上叠加 Tenon 声明式 UI。独立于 [`backend/g3n`](backend/g3n/README.md)，不影响默认 Gio 桌面后端。
+
+</details>
+
+---
+
+## 文档与本地开发
+
+- [文档索引](docs/README.md) · [架构说明](ARCHITECTURE.md) · [Yoga CSS 指南](docs/YOGA_CSS.md) · [平台支持](docs/PLATFORM_SUPPORT.md) · [路线图](ROADMAP.md) · [参与贡献](CONTRIBUTING.md)
 
 ```sh
-go mod download
 go build ./...
 go vet ./...
-go test ./...
-go run _debug_snapshot/test_v3.go
+go test ./... -count=1
 ```
-
-最后一条命令检查交互前后的组件 bounds。Go 代码使用 `gofmt` 格式化；竞态检测与 Linux 显示环境配置见[贡献指南](CONTRIBUTING.md#testing)。
 
 ## 许可证
 
-[MIT](LICENSE)。
+[MIT](LICENSE)
