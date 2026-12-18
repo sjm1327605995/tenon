@@ -950,8 +950,8 @@ func paintProjectedLayer(p painter, rn *renderNode, t layerTransform) {
 	if rn.scroll && rn.contentH > b.H {
 		drawScrollbar(p, rn)
 	}
-	if rn.focusable && isFocused(rn) {
-		p.StrokeRect(b.X-2, b.Y-2, b.W+4, b.H+4, rn.radius+2, 2, Hex("#60a5fa"))
+	if showFocusRing(rn) {
+		drawFocusRing(p, rn, b)
 	}
 	p.EndProjectedElement()
 
@@ -994,9 +994,9 @@ func paintNode(p painter, rn *renderNode, cam *camera3D) {
 		drawScrollbar(p, rn)
 	}
 
-	// 键盘焦点环
-	if rn.focusable && isFocused(rn) {
-		p.StrokeRect(b.X-2, b.Y-2, b.W+4, b.H+4, rn.radius+2, 2, Hex("#60a5fa"))
+	// 键盘焦点环（:focus-visible 内缩绘制，避免在 ScrollView / Clip 容器内被裁出边角）
+	if showFocusRing(rn) {
+		drawFocusRing(p, rn, b)
 	}
 	if semanticPainter != nil {
 		semanticPainter.PopAccessibility()
@@ -1255,6 +1255,42 @@ func (rn *renderNode) ownerGame() *game {
 func isFocused(rn *renderNode) bool {
 	g := rn.ownerGame()
 	return g != nil && g.focusedFiber != nil && g.focusedFiber.rnode == rn && !rn.isDisabled()
+}
+
+// showFocusRing 仅在键盘导航聚焦（:focus-visible）或输入框聚焦时返回 true，
+// 鼠标点击普通按钮不再弹出焦点环。
+func showFocusRing(rn *renderNode) bool {
+	if !rn.focusable || !isFocused(rn) {
+		return false
+	}
+	g := rn.ownerGame()
+	return g != nil && (g.focusVisible || rn.kind == rnInput)
+}
+
+func focusRingColor(rn *renderNode) Color {
+	if rn != nil && rn.owner != nil {
+		for p := rn.owner.parent; p != nil; p = p.parent {
+			if p.typ == typeProvider && p.ctxID == themeContext.id {
+				if th, ok := p.ctxValue.(Theme); ok && th.Ring.A > 0 {
+					return th.Ring.Alpha(0.75)
+				}
+				break
+			}
+		}
+	}
+	return LightTheme.Ring.Alpha(0.75)
+}
+
+func drawFocusRing(p painter, rn *renderNode, b Rect) {
+	if b.W <= 2 || b.H <= 2 {
+		return
+	}
+	r := rn.radius - 1
+	if r < 0 {
+		r = 0
+	}
+	// 内缩 1px 绘制 2px 描边，使整个焦点环严格落在控件 bounds 内，不会被 ScrollView/Clip 裁成四个角。
+	p.StrokeRect(b.X+1, b.Y+1, b.W-2, b.H-2, r, 2, focusRingColor(rn))
 }
 
 // hitTest 返回命中点最深、且带 onClick 的处理器（兼容旧调用）。

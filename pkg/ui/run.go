@@ -29,6 +29,7 @@ type game struct {
 	structureClean bool
 	portalsClean   bool
 	focusedFiber   *Fiber
+	focusVisible   bool // 键盘导航聚焦时为 true（对应 CSS :focus-visible），鼠标点击普通按钮为 false
 	anims          []*tweenHook
 	loops          []*loopHook
 	lastFrame      time.Time
@@ -143,6 +144,7 @@ func (g *game) dispose() {
 	g.hoverHit, g.hoverHitValid = nil, false
 	g.hoverCount, g.maxLevel = 0, 0
 	g.focusedFiber, g.dragging, g.pressedNode = nil, nil, nil
+	g.focusVisible = false
 	g.structureClean, g.portalsClean = false, false
 	g.hasLayoutAnim = false
 	g.frameCache = gioFrameCache{}
@@ -396,10 +398,11 @@ func (g *game) handleInput() {
 		n := g.interactiveHit(x, y)
 		// 聚焦：命中 input 则聚焦；单击定位光标并开始拖选，双击选词，三击选全部
 		if n != nil && n.kind == rnInput {
-			if g.focusedFiber != n.owner {
+			if g.focusedFiber != n.owner || !g.focusVisible {
 				g.visualVersion++
 			}
 			g.focusedFiber = n.owner
+			g.focusVisible = true
 			c := n.caretAt(x, y)
 			now := time.Now()
 			if absf(x-g.lastClickX) < 4 && absf(y-g.lastClickY) < 4 && now.Sub(g.lastClickAt) < 400*time.Millisecond {

@@ -8,31 +8,38 @@ func (g *game) clearFocus() {
 		f.rnode.composeLo, f.rnode.composeHi = 0, 0
 		f.rnode.selAnchor = f.rnode.caretPos
 	}
-	if g.focusedFiber != nil || g.inputSelecting || g.imeComposing {
+	if g.focusedFiber != nil || g.focusVisible || g.inputSelecting || g.imeComposing {
 		g.visualVersion++
 	}
 	g.focusedFiber = nil
+	g.focusVisible = false
 	g.inputSelecting, g.imeComposing = false, false
 }
 
-func (g *game) focusNode(n *renderNode) {
+func (g *game) setFocus(n *renderNode, visible bool) {
 	g.visualVersion++
 	if n == nil || !n.focusable || n.isDisabled() {
 		g.clearFocus()
 		return
 	}
 	g.focusedFiber = n.owner
+	g.focusVisible = visible || n.kind == rnInput
 	if n.kind == rnInput {
 		n.caretPos, n.selAnchor = len(n.value), len(n.value)
 	}
 	g.revealFocus(n)
 }
 
+func (g *game) focusNode(n *renderNode) {
+	g.setFocus(n, true)
+}
+
 // focusClicked 聚焦命中节点或最近的可聚焦祖先（例如按钮里的文字/图标）。
+// 鼠标点击普通控件不展示焦点环（对齐 Web :focus-visible 交互），仅输入框保持焦点提示。
 func (g *game) focusClicked(n *renderNode) {
 	for c := n; c != nil; c = c.parent {
 		if c.focusable {
-			g.focusNode(c)
+			g.setFocus(c, false)
 			return
 		}
 	}
@@ -108,7 +115,8 @@ func (r *FocusRef) Focus() {
 		return
 	}
 	if g := r.node.ownerGame(); g != nil {
-		g.focusNode(r.node)
+		// 保持当前输入方式（如鼠标关闭 Select 归还焦点到按钮时不闪出焦点环；键盘操作则保留）。
+		g.setFocus(r.node, g.focusVisible)
 	}
 }
 
