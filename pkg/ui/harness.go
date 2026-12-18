@@ -159,7 +159,7 @@ func (h *Harness) MoveTo(x, y float32) {
 func (h *Harness) MouseDown(x, y float32) *Query {
 	n := h.g.interactiveHit(x, y)
 	if n != nil && n.kind == rnInput {
-		h.g.focusedFiber = n.owner
+		h.g.setFocus(n, true)
 		n.caretPos = n.caretAt(x, y)
 		n.selAnchor = n.caretPos
 	} else {

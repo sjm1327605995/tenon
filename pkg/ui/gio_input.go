@@ -64,6 +64,8 @@ func (g *gioInput) KeyPressed(k inKey) bool {
 		return g.mods&key.ModCtrl != 0
 	case keyMeta:
 		return g.mods&(key.ModCommand|key.ModSuper) != 0
+	case keyAlt:
+		return g.mods&key.ModAlt != 0
 	}
 	return g.keyDown[k]
 }
@@ -89,7 +91,14 @@ var gioKeyName = map[key.Name]inKey{
 	key.NameUpArrow: keyUp, key.NameDownArrow: keyDown,
 	key.NameDeleteBackward: keyBackspace, key.NameDeleteForward: keyDelete,
 	key.NameHome: keyHome, key.NameEnd: keyEnd, key.NameSpace: keySpace,
-	"A": keyA, "C": keyC, "X": keyX, "V": keyV, "F12": keyF12,
+	"F12": keyF12,
+	"A": KeyA, "B": KeyB, "C": KeyC, "D": KeyD, "E": KeyE, "F": KeyF, "G": KeyG,
+	"H": KeyH, "I": KeyI, "J": KeyJ, "K": KeyK, "L": KeyL, "M": KeyM, "N": KeyN,
+	"O": KeyO, "P": KeyP, "Q": KeyQ, "R": KeyR, "S": KeyS, "T": KeyT, "U": KeyU,
+	"V": KeyV, "W": KeyW, "X": KeyX, "Y": KeyY, "Z": KeyZ,
+	"0": Key0, "1": Key1, "2": Key2, "3": Key3, "4": Key4,
+	"5": Key5, "6": Key6, "7": Key7, "8": Key8, "9": Key9,
+	"/": KeySlash,
 }
 
 // gioInputFilters 是每帧向 Source 注册的事件过滤器。
@@ -119,8 +128,12 @@ func (g *gioInput) filters() []event.Filter {
 	} {
 		fs = append(fs, key.Filter{Focus: g.tag, Name: n, Optional: navOpt})
 	}
-	for _, n := range []key.Name{"A", "C", "X", "V"} { // 选中/复制/剪切/粘贴（需快捷修饰键）
-		fs = append(fs, key.Filter{Focus: g.tag, Name: n, Required: key.ModShortcut, Optional: key.ModShift})
+	for _, n := range []key.Name{
+		"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+		"N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+		"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "/",
+	} { // 全局快捷键与编辑快捷键（需 Ctrl/Cmd 修饰键，不干扰普通文本与 IME 输入）
+		fs = append(fs, key.Filter{Focus: g.tag, Name: n, Required: key.ModShortcut, Optional: key.ModShift | key.ModAlt})
 	}
 	// 系统剪贴板读回的数据（Ctrl+V 发出 ReadCmd 后经此送达）。
 	fs = append(fs, transfer.TargetFilter{Target: g.tag, Type: gioClipMime})
@@ -233,6 +246,14 @@ func gioCursor(g *game, in *gioInput) pointer.Cursor {
 		return pointer.CursorText
 	case CursorPointer:
 		return pointer.CursorPointer
+	case CursorColResize:
+		return pointer.CursorColResize
+	case CursorRowResize:
+		return pointer.CursorRowResize
+	case CursorGrab:
+		return pointer.CursorGrab
+	case CursorNotAllowed:
+		return pointer.CursorNotAllowed
 	default:
 		return pointer.CursorDefault
 	}

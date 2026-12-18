@@ -46,3 +46,26 @@ func (h *Harness) pressKey(k inKey) {
 	h.g.editFocusedInput()
 	h.settle()
 }
+
+// Shortcut simulates pressing a keyboard shortcut with modifiers (for example
+// ModShortcut + KeyK or ModShortcut + KeyZ) through the production input path.
+func (h *Harness) Shortcut(mod KeyMod, k InputKey) {
+	old := input
+	hi := &harnessInput{}
+	if mod&ModShortcut != 0 {
+		hi.held[keyCtrl] = true
+	}
+	if mod&ModShift != 0 {
+		hi.held[keyShift] = true
+	}
+	if mod&ModAlt != 0 {
+		hi.held[keyAlt] = true
+	}
+	hi.just[k], hi.held[k] = true, true
+	input = hi
+	defer func() { input = old }()
+
+	h.g.handleKeyboardNav()
+	h.g.editFocusedInput()
+	h.settle()
+}

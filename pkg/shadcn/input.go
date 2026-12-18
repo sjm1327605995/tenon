@@ -8,6 +8,8 @@ import (
 type InputProps struct {
 	Value       string
 	OnChange    func(string)
+	OnFocus     func()
+	OnBlur      func()
 	Placeholder string
 	Disabled    bool
 	Bind        values.Bind[string]
@@ -19,9 +21,13 @@ func Input(p InputProps) *ui.Node { return ui.Use(input, p) }
 func input(p InputProps) *ui.Node {
 	th := ui.UseTheme()
 	hovered, _, ia := ui.UseInteraction()
-	// shadcn v4: h-9 rounded-md border border-input bg-transparent dark:bg-input/30 px-3 py-1 text-sm shadow-xs。
+	focused, setFocused := ui.UseState(false)
+	// shadcn v4: h-9 rounded-md border border-input bg-transparent dark:bg-input/30 px-3 py-1 text-sm shadow-xs；
+	// 聚焦时边框高亮为 ring。
 	border := th.Input
-	if hovered && !p.Disabled {
+	if focused && !p.Disabled {
+		border = th.Ring
+	} else if hovered && !p.Disabled {
 		border = over(th.Ring, th.Input, 0.55)
 	}
 	st := []ui.StyleOpt{
@@ -34,7 +40,20 @@ func input(p InputProps) *ui.Node {
 	}
 	attrs := []*ui.Node{ui.Style(st...), ui.Placeholder(p.Placeholder), ui.Disabled(p.Disabled)}
 	if !p.Disabled {
-		attrs = append(attrs, ia)
+		attrs = append(attrs, ia,
+			ui.OnFocus(func() {
+				setFocused(true)
+				if p.OnFocus != nil {
+					p.OnFocus()
+				}
+			}),
+			ui.OnBlur(func() {
+				setFocused(false)
+				if p.OnBlur != nil {
+					p.OnBlur()
+				}
+			}),
+		)
 	}
 	attrs = append(attrs, inputValue(p.Value, p.Bind, p.OnChange)...)
 	return ui.Input(attrs...)
@@ -59,6 +78,8 @@ func inputValue(snapshot string, source values.Bind[string], onChange func(strin
 type TextareaProps struct {
 	Value       string
 	OnChange    func(string)
+	OnFocus     func()
+	OnBlur      func()
 	Placeholder string
 	Rows        int
 	Disabled    bool
@@ -71,6 +92,7 @@ func Textarea(p TextareaProps) *ui.Node { return ui.Use(textarea, p) }
 func textarea(p TextareaProps) *ui.Node {
 	th := ui.UseTheme()
 	hovered, _, ia := ui.UseInteraction()
+	focused, setFocused := ui.UseState(false)
 	rows := p.Rows
 	if rows <= 0 {
 		rows = 3
@@ -81,7 +103,9 @@ func textarea(p TextareaProps) *ui.Node {
 		minH = 64
 	}
 	border := th.Input
-	if hovered && !p.Disabled {
+	if focused && !p.Disabled {
+		border = th.Ring
+	} else if hovered && !p.Disabled {
 		border = over(th.Ring, th.Input, 0.55)
 	}
 	st := []ui.StyleOpt{
@@ -94,7 +118,20 @@ func textarea(p TextareaProps) *ui.Node {
 	}
 	attrs := []*ui.Node{ui.Style(st...), ui.Multiline(), ui.Disabled(p.Disabled), ui.Placeholder(p.Placeholder)}
 	if !p.Disabled {
-		attrs = append(attrs, ia)
+		attrs = append(attrs, ia,
+			ui.OnFocus(func() {
+				setFocused(true)
+				if p.OnFocus != nil {
+					p.OnFocus()
+				}
+			}),
+			ui.OnBlur(func() {
+				setFocused(false)
+				if p.OnBlur != nil {
+					p.OnBlur()
+				}
+			}),
+		)
 	}
 	return ui.Input(append(attrs, inputValue(p.Value, p.Bind, p.OnChange)...)...)
 }

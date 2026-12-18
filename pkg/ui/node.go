@@ -77,6 +77,8 @@ type hostProps struct {
 	id                       string
 	key                      string
 	disabled                 bool
+	cursor                   CursorRole
+	cursorSet                bool
 	focusableSet             bool
 	focusableValue           bool
 	accessibilityLabel       string
@@ -98,6 +100,8 @@ type hostProps struct {
 	onContextMenu func(x, y float32)  // 右键（逻辑坐标）
 	onPointerDown func(x, y float32)  // 左键按下（节点局部逻辑坐标）
 	onKeyDown     func(InputKey) bool // 聚焦时按键按下（返回 true 消费）
+	onFocus       func()              // 获得焦点时回调
+	onBlur        func()              // 失去焦点时回调
 	measure       *measureHook
 	scrollRef     *scrollHook // UseScroll：把该 ScrollView 的滚动状态写回
 	focusRef      *FocusRef   // UseFocus：绑定该元素以支持程序化聚焦/恢复焦点
@@ -311,6 +315,16 @@ func OnPointerDown(fn func(x, y float32)) *Node {
 // Returning true consumes the key and prevents default arrow-key group navigation.
 func OnKeyDown(fn func(InputKey) bool) *Node {
 	return &Node{typ: typeAttr, applyAttr: func(hp *hostProps) { hp.onKeyDown = fn }}
+}
+
+// OnFocus registers a callback invoked when this element receives focus.
+func OnFocus(fn func()) *Node {
+	return &Node{typ: typeAttr, applyAttr: func(hp *hostProps) { hp.onFocus = fn }}
+}
+
+// OnBlur registers a callback invoked when this element loses focus.
+func OnBlur(fn func()) *Node {
+	return &Node{typ: typeAttr, applyAttr: func(hp *hostProps) { hp.onBlur = fn }}
 }
 func Key(v string) *Node {
 	return &Node{typ: typeAttr, key: v, applyAttr: func(hp *hostProps) { hp.key = v }}

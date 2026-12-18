@@ -284,3 +284,33 @@ func TestCompoundDropdownMenuRootSelectsAndCloses(t *testing.T) {
 		t.Fatalf("dropdown menu state mismatch: overlays=%d chosen=%q", len(h.Overlays()), chosen)
 	}
 }
+
+func TestInputAndInputGroupFocusCallbacks(t *testing.T) {
+	focusCount, blurCount := 0, 0
+	tree := ui.ThemeProvider(ThemePreset("zinc", false),
+		ui.Div(ui.Style(ui.Column, ui.Gap(12), ui.Padding(16)),
+			Input(InputProps{
+				Placeholder: "Email",
+				OnFocus:     func() { focusCount++ },
+				OnBlur:      func() { blurCount++ },
+			}),
+			InputGroup(InputGroupProps{
+				Placeholder: "Search...",
+			}),
+		),
+	)
+	h := ui.MountDefault(tree)
+	defer h.Close()
+
+	email := h.Root().ByPlaceholder("Email").Bounds()
+	h.MouseDown(email.X+email.W/2, email.Y+email.H/2)
+	if focusCount != 1 || blurCount != 0 {
+		t.Fatalf("after focus: focus=%d blur=%d", focusCount, blurCount)
+	}
+
+	search := h.Root().ByPlaceholder("Search...").Bounds()
+	h.MouseDown(search.X+search.W/2, search.Y+search.H/2)
+	if focusCount != 1 || blurCount != 1 {
+		t.Fatalf("after moving to InputGroup: focus=%d blur=%d", focusCount, blurCount)
+	}
+}

@@ -43,6 +43,13 @@ func UseInteraction() (hovered, pressed bool, attrs *Node) {
 	return h, p, Attrs(OnHover(setH), OnPress(setP))
 }
 
+// UseFocusState tracks whether an element currently has focus and returns the
+// focus/blur attribute bundle to attach to that element.
+func UseFocusState() (focused bool, attrs *Node) {
+	f, setF := UseState(false)
+	return f, Attrs(OnFocus(func() { setF(true) }), OnBlur(func() { setF(false) }))
+}
+
 // Attrs 把多个属性打包成一个 *Node（挂载时透明展开），便于把一组属性作为单值传递。
 func Attrs(nodes ...*Node) *Node {
 	return &Node{typ: typeAttr, applyAttr: func(hp *hostProps) {

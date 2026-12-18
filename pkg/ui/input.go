@@ -46,6 +46,40 @@ const (
 	KeyDelete
 	KeyHome
 	KeyEnd
+	KeyAlt
+	KeyB
+	KeyD
+	KeyE
+	KeyF
+	KeyG
+	KeyH
+	KeyI
+	KeyJ
+	KeyK
+	KeyL
+	KeyM
+	KeyN
+	KeyO
+	KeyP
+	KeyQ
+	KeyR
+	KeyS
+	KeyT
+	KeyU
+	KeyW
+	KeyY
+	KeyZ
+	Key0
+	Key1
+	Key2
+	Key3
+	Key4
+	Key5
+	Key6
+	Key7
+	Key8
+	Key9
+	KeySlash
 	keyCount
 )
 
@@ -57,6 +91,7 @@ const (
 	keyShift     = KeyShift
 	keyCtrl      = KeyCtrl
 	keyMeta      = KeyMeta
+	keyAlt       = KeyAlt
 	keyDown      = KeyDown
 	keyUp        = KeyUp
 	keyLeft      = KeyLeft
@@ -68,6 +103,8 @@ const (
 	keyC         = KeyC
 	keyX         = KeyX
 	keyV         = KeyV
+	keyY         = KeyY
+	keyZ         = KeyZ
 	keyBackspace = KeyBackspace
 	keyDelete    = KeyDelete
 	keyHome      = KeyHome

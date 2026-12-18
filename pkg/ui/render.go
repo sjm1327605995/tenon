@@ -114,6 +114,8 @@ type renderNode struct {
 	onSubmit    func(string)
 	caretPos    int
 	selAnchor   int // 选区另一端；等于 caretPos 表示无选区
+	undoStack   []inputSnapshot
+	redoStack   []inputSnapshot
 
 	// 输入法组字区间（字节偏移）。gio 的模型里组字文本已经写进 value，这里只标出范围
 	// 用于画预编辑下划线；composeHi<=composeLo 表示当前没在组字。
@@ -125,10 +127,14 @@ type renderNode struct {
 	onContextMenu            func(x, y float32)
 	onPointerDown            func(x, y float32)
 	onKeyDown                func(InputKey) bool
+	onFocus                  func()
+	onBlur                   func()
 	measure                  *measureHook
 	scrollRef                *scrollHook // UseScroll：写回滚动状态
 	focusable                bool
 	disabled                 bool
+	cursor                   CursorRole
+	cursorSet                bool
 	accessibilityLabel       string
 	accessibilityRole        AccessibilityRole
 	accessibilitySelected    bool
@@ -596,6 +602,8 @@ func applyHostProps(f *Fiber, rn *renderNode, hp *hostProps) {
 	rn.onContextMenu = hp.onContextMenu
 	rn.onPointerDown = hp.onPointerDown
 	rn.onKeyDown = hp.onKeyDown
+	rn.onFocus = hp.onFocus
+	rn.onBlur = hp.onBlur
 	rn.measure = hp.measure
 	rn.scrollRef = hp.scrollRef
 	if hp.focusRef != nil {
@@ -607,6 +615,8 @@ func applyHostProps(f *Fiber, rn *renderNode, hp *hostProps) {
 	rn.accessibilitySelectedSet = hp.accessibilitySelectedSet
 	rn.navGroup = hp.navGroup
 	rn.navOrient = hp.navOrient
+	rn.cursor = hp.cursor
+	rn.cursorSet = hp.cursorSet
 	rn.focusable = !rn.disabled && (rn.kind == rnInput || hp.onClick != nil)
 	if hp.focusableSet {
 		rn.focusable = !rn.disabled && hp.focusableValue

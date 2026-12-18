@@ -102,3 +102,58 @@ func TestFocusRingRespectsFocusVisibleAndStaysInset(t *testing.T) {
 		t.Fatal("mouse clicking an input should show focus ring")
 	}
 }
+
+func TestOnFocusOnBlurAndUseFocusState(t *testing.T) {
+	var events []string
+	view := Use(func(_ struct{}) *Node {
+		focused, focusAttrs := UseFocusState()
+		status := "blurred"
+		if focused {
+			status = "focused"
+		}
+		return Div(Style(Column, Width(300), Height(200), Gap(12), Padding(16)),
+			Input(
+				Style(Width(180), Height(36)),
+				Placeholder("first"),
+				OnFocus(func() { events = append(events, "first:focus") }),
+				OnBlur(func() { events = append(events, "first:blur") }),
+			),
+			Input(
+				Style(Width(180), Height(36)),
+				Placeholder("second"),
+				focusAttrs,
+			),
+			Text(status),
+		)
+	}, struct{}{})
+
+	h := Mount(view, 300, 200)
+	defer h.Close()
+
+	if !h.Root().ByText("blurred").Exists() {
+		t.Fatal("expected initial UseFocusState to be blurred")
+	}
+
+	// Mouse clicking first input fires OnFocus once; re-clicking same input does not duplicate.
+	first := h.Root().ByPlaceholder("first").Bounds()
+	h.MouseDown(first.X+first.W/2, first.Y+first.H/2)
+	h.MouseDown(first.X+first.W/2, first.Y+first.H/2)
+	if len(events) != 1 || events[0] != "first:focus" {
+		t.Fatalf("unexpected focus events after clicking first input: %v", events)
+	}
+
+	// Tabbing to second input blurs first and updates UseFocusState on second.
+	h.Tab()
+	if len(events) != 2 || events[1] != "first:blur" {
+		t.Fatalf("expected first:blur when tabbing away, got %v", events)
+	}
+	if !h.Root().ByText("focused").Exists() {
+		t.Fatal("expected UseFocusState to become focused after Tab")
+	}
+
+	// Escape clears focus and updates UseFocusState back to blurred.
+	h.Escape()
+	if !h.Root().ByText("blurred").Exists() {
+		t.Fatal("expected UseFocusState to return to blurred after Escape")
+	}
+}

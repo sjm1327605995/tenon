@@ -21,6 +21,7 @@ func resizable(p ResizableProps) *ui.Node {
 		ui.Div(ui.Style(ui.Width(leftW), ui.Height(p.Height), ui.Clip), p.Left),
 		ui.Div(
 			ui.Style(ui.Width(6), ui.Height(p.Height), ui.Bg(th.Border)),
+			ui.Cursor(ui.CursorColResize),
 			ui.OnDrag(func(dx, _ float32) {
 				if p.Width <= 0 {
 					return

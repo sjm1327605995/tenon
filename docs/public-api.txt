@@ -243,7 +243,7 @@ shadcn: type FormField struct { Name string Label string Description string Init
 shadcn: type FormProps struct { Fields []FormField SubmitLabel string OnSubmit func(values map[string]string) }
 shadcn: type InputGroupProps struct { Value string OnChange func(string) Placeholder string Leading *ui.Node Trailing *ui.Node }
 shadcn: type InputOTPProps struct { Length int Value string Disabled bool OnChange func(string) }
-shadcn: type InputProps struct { Value string OnChange func(string) Placeholder string Disabled bool Bind values.Bind[string] }
+shadcn: type InputProps struct { Value string OnChange func(string) OnFocus func() OnBlur func() Placeholder string Disabled bool Bind values.Bind[string] }
 shadcn: type ItemProps struct { Media *ui.Node Title string Description string Trailing *ui.Node OnClick func() }
 shadcn: type LineChartProps struct { Data []float32 Width, Height float32 Area bool }
 shadcn: type MenuItem struct { Label string OnSelect func() }
@@ -273,7 +273,7 @@ shadcn: type SpinnerProps struct { Size float32 Color ui.Color }
 shadcn: type SwitchProps struct { Checked bool OnChange func(bool) Disabled bool }
 shadcn: type TabsProps struct { Tabs []string Active int OnChange func(int) }
 shadcn: type TabsRootProps struct { Value string DefaultValue string OnChange func(string) }
-shadcn: type TextareaProps struct { Value string OnChange func(string) Placeholder string Rows int Disabled bool Bind values.Bind[string] }
+shadcn: type TextareaProps struct { Value string OnChange func(string) OnFocus func() OnBlur func() Placeholder string Rows int Disabled bool Bind values.Bind[string] }
 shadcn: type ToggleGroupProps struct { Value string Options []string OnChange func(string) }
 shadcn: type ToggleProps struct { Pressed bool OnChange func(bool) }
 shadcn: type Variant int
@@ -283,8 +283,12 @@ ui: const AccessibilityRadioButton
 ui: const AccessibilityStaticText AccessibilityRole = iota + 1
 ui: const AccessibilitySwitch
 ui: const AccessibilityTextInput
+ui: const CursorColResize
 ui: const CursorDefault CursorRole = iota
+ui: const CursorGrab
+ui: const CursorNotAllowed
 ui: const CursorPointer
+ui: const CursorRowResize
 ui: const CursorText
 ui: const FitContain
 ui: const FitCover
@@ -307,26 +311,64 @@ ui: const IconPlus = "M5 12h14M12 5v14"
 ui: const IconSearch = "M21 21l-4.3-4.3M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12"
 ui: const IconTrash = "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"
 ui: const IconX = "M18 6 6 18M6 6l12 12"
+ui: const Key0
+ui: const Key1
+ui: const Key2
+ui: const Key3
+ui: const Key4
+ui: const Key5
+ui: const Key6
+ui: const Key7
+ui: const Key8
+ui: const Key9
 ui: const KeyA
+ui: const KeyAlt
+ui: const KeyB
 ui: const KeyBackspace
 ui: const KeyC
 ui: const KeyCtrl
+ui: const KeyD
 ui: const KeyDelete
 ui: const KeyDown
+ui: const KeyE
 ui: const KeyEnd
 ui: const KeyEnter
 ui: const KeyEscape
+ui: const KeyF
 ui: const KeyF12 InputKey = iota
+ui: const KeyG
+ui: const KeyH
 ui: const KeyHome
+ui: const KeyI
+ui: const KeyJ
+ui: const KeyK
+ui: const KeyL
 ui: const KeyLeft
+ui: const KeyM
 ui: const KeyMeta
+ui: const KeyN
+ui: const KeyO
+ui: const KeyP
+ui: const KeyQ
+ui: const KeyR
 ui: const KeyRight
+ui: const KeyS
 ui: const KeyShift
+ui: const KeySlash
 ui: const KeySpace
+ui: const KeyT
 ui: const KeyTab
+ui: const KeyU
 ui: const KeyUp
 ui: const KeyV
+ui: const KeyW
 ui: const KeyX
+ui: const KeyY
+ui: const KeyZ
+ui: const ModAlt
+ui: const ModNone KeyMod = 0
+ui: const ModShift
+ui: const ModShortcut KeyMod = 1 << iota
 ui: const MouseLeft MouseButton = iota
 ui: const MouseRight
 ui: const NavBoth
@@ -398,6 +440,7 @@ ui: func (h *Harness) Resize(w, hgt int)
 ui: func (h *Harness) RightClickAt(x, y float32) bool
 ui: func (h *Harness) Root() *Query
 ui: func (h *Harness) ShiftTab() *Query
+ui: func (h *Harness) Shortcut(mod KeyMod, k InputKey)
 ui: func (h *Harness) Size() (w, hgt int)
 ui: func (h *Harness) Step(dtMs float32)
 ui: func (h *Harness) Tab() *Query
@@ -569,6 +612,7 @@ ui: func ContextValueIn[T any](ctx *RenderContext, key *Context[T]) T
 ui: func CreateContext[T any](def T) *Context[T]
 ui: func Cube3D(size float32) Shape3D
 ui: func CurrentBackendCapabilities() BackendCapabilities
+ui: func Cursor(role CursorRole) *Node
 ui: func Custom3D(geometry *Geometry3D) Shape3D
 ui: func CutCorner(v float32) StyleOpt
 ui: func DefaultFontData() []byte
@@ -666,10 +710,12 @@ ui: func NewScene3DRuntime(components []Game3DComponent) *Scene3DRuntime
 ui: func NewSignal[T any](initial T) *Signal[T]
 ui: func NewStore[T any](initial T) *Store[T]
 ui: func NoWrap(s *StyleProps)
+ui: func OnBlur(fn func()) *Node
 ui: func OnChange(fn func(string)) *Node
 ui: func OnClick(fn func()) *Node
 ui: func OnContextMenu(fn func(x, y float32)) *Node
 ui: func OnDrag(fn func(dx, dy float32)) *Node
+ui: func OnFocus(fn func()) *Node
 ui: func OnHover(fn func(bool)) *Node
 ui: func OnKeyDown(fn func(InputKey) bool) *Node
 ui: func OnPointerDown(fn func(x, y float32)) *Node
@@ -744,12 +790,14 @@ ui: func UseElapsedActive(active bool) float32
 ui: func UseEnterTransition(durationMs float32) float32
 ui: func UseEscape(active bool, fn func())
 ui: func UseFocus() (*Node, func())
+ui: func UseFocusState() (focused bool, attrs *Node)
 ui: func UseInteraction() (hovered, pressed bool, attrs *Node)
 ui: func UseMeasure() (*Node, Rect)
 ui: func UseMemo[T any](create func() T, deps ...any) T
 ui: func UseReducer[S any, A any](reducer func(S, A) S, initial S) (S, func(A))
 ui: func UseRef[T any](initial T) *T
 ui: func UseScroll() (*Node, ScrollInfo)
+ui: func UseShortcut(active bool, mod KeyMod, k InputKey, fn func())
 ui: func UseSource[P any, V NodeSource](fn func(P) V, props P) *Node
 ui: func UseState[T any](initial T) (T, func(T))
 ui: func UseStoreEq[T any, S any](s *Store[T], selector func(T) S, equals func(S, S) bool) S
@@ -808,6 +856,7 @@ ui: type Harness struct{}
 ui: type IComponent interface { NodeSource Render() NodeSource Context() *RenderContext ComponentBase() *Component }
 ui: type InputKey int
 ui: type InputSource interface { Cursor() (float32, float32) Wheel() (float32, float32) MousePressed(MouseButton) bool MouseJustPressed(MouseButton) bool KeyPressed(InputKey) bool KeyJustPressed(InputKey) bool TypedChars() []rune }
+ui: type KeyMod uint8
 ui: type Layer struct { CX, CY float32 W, H float32 Scale, ScaleY float32 Rotate float32 TX, TY float32 Opacity float32 RotateX, RotateY float32 TransZ, Perspective float32 CameraX, CameraY float32 HasCamera bool }
 ui: type LayerTransform = layerTransform
 ui: type Length struct{}

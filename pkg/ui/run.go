@@ -61,6 +61,7 @@ type game struct {
 
 	portals         []*Fiber
 	escStack        []*escEntry
+	shortcuts       []*shortcutEntry
 	viewportReaders map[*Fiber]struct{} // 读取 Viewport 的组件只在窗口尺寸变化时重渲染
 
 	laidOutW, laidOutH int
@@ -137,7 +138,7 @@ func (g *game) dispose() {
 		unmount(g.rootFiber)
 	}
 	g.rootFiber, g.rootRN, g.root = nil, nil, nil
-	g.dirty, g.pendingEffects, g.portals, g.escStack = nil, nil, nil, nil
+	g.dirty, g.pendingEffects, g.portals, g.escStack, g.shortcuts = nil, nil, nil, nil, nil
 	g.anims, g.loops = nil, nil
 	g.viewportReaders = nil
 	g.hoverReady = false
@@ -398,11 +399,7 @@ func (g *game) handleInput() {
 		n := g.interactiveHit(x, y)
 		// 聚焦：命中 input 则聚焦；单击定位光标并开始拖选，双击选词，三击选全部
 		if n != nil && n.kind == rnInput {
-			if g.focusedFiber != n.owner || !g.focusVisible {
-				g.visualVersion++
-			}
-			g.focusedFiber = n.owner
-			g.focusVisible = true
+			g.setFocus(n, true)
 			c := n.caretAt(x, y)
 			now := time.Now()
 			if absf(x-g.lastClickX) < 4 && absf(y-g.lastClickY) < 4 && now.Sub(g.lastClickAt) < 400*time.Millisecond {
@@ -516,6 +513,9 @@ func (g *game) updatePress() {
 // handleKeyboardNav 处理 Tab 焦点切换、Enter/Space 激活、Esc 失焦。
 // 决策逻辑抽到 focusNext/fireEscape/activateFocused，供无窗口的测试驱动复用。
 func (g *game) handleKeyboardNav() {
+	if g.fireShortcuts() {
+		return
+	}
 	if input.KeyJustPressed(keyTab) {
 		g.focusNext(!input.KeyPressed(keyShift))
 	}
@@ -627,7 +627,28 @@ func (g *game) updateDrag() {
 	}
 }
 
-// editFocusedInput 处理聚焦输入框的键盘编辑：文本输入、选区、剪切/复制/粘贴/全选（受控回流）。
+type inputSnapshot struct {
+	value  string
+	caret  int
+	anchor int
+}
+
+const maxInputHistory = 64
+
+func pushInputSnapshot(stack []inputSnapshot, snap inputSnapshot) []inputSnapshot {
+	if n := len(stack); n > 0 && stack[n-1].value == snap.value {
+		stack[n-1] = snap
+		return stack
+	}
+	if len(stack) >= maxInputHistory {
+		copy(stack, stack[1:])
+		stack[len(stack)-1] = snap
+		return stack
+	}
+	return append(stack, snap)
+}
+
+// editFocusedInput 处理聚焦输入框的键盘编辑：文本输入、选区、剪切/复制/粘贴/全选/撤销/重做（受控回流）。
 // Gio 的 IME 预编辑由 gio_ime.go 同步；这里处理常规键盘编辑与受控值回流。
 func (g *game) editFocusedInput() {
 	f := g.focusedFiber
@@ -640,6 +661,8 @@ func (g *game) editFocusedInput() {
 	val := rn.value
 	caret := clampi(rn.caretPos, 0, len(val))
 	anchor := clampi(rn.selAnchor, 0, len(val))
+	beforeVal, beforeCaret, beforeAnchor := val, caret, anchor
+	undoAction := false
 
 	shift := input.KeyPressed(keyShift)
 	ctrl := input.KeyPressed(keyCtrl) || input.KeyPressed(keyMeta)
@@ -681,6 +704,22 @@ func (g *game) editFocusedInput() {
 			val = val[:caret] + p + val[caret:]
 			caret += len(p)
 			anchor = caret
+		case input.KeyJustPressed(keyZ) && !shift:
+			if n := len(rn.undoStack); n > 0 {
+				rn.redoStack = pushInputSnapshot(rn.redoStack, inputSnapshot{value: val, caret: caret, anchor: anchor})
+				prev := rn.undoStack[n-1]
+				rn.undoStack = rn.undoStack[:n-1]
+				val, caret, anchor = prev.value, prev.caret, prev.anchor
+				undoAction = true
+			}
+		case (input.KeyJustPressed(keyZ) && shift) || input.KeyJustPressed(keyY):
+			if n := len(rn.redoStack); n > 0 {
+				rn.undoStack = pushInputSnapshot(rn.undoStack, inputSnapshot{value: val, caret: caret, anchor: anchor})
+				next := rn.redoStack[n-1]
+				rn.redoStack = rn.redoStack[:n-1]
+				val, caret, anchor = next.value, next.caret, next.anchor
+				undoAction = true
+			}
 		}
 	} else {
 		// 文本输入（有选区时先替换）
@@ -770,6 +809,12 @@ func (g *game) editFocusedInput() {
 
 	rn.caretPos = clampi(caret, 0, len(val))
 	rn.selAnchor = clampi(anchor, 0, len(val))
+	if val != beforeVal && !undoAction {
+		rn.undoStack = pushInputSnapshot(rn.undoStack, inputSnapshot{
+			value: beforeVal, caret: beforeCaret, anchor: beforeAnchor,
+		})
+		rn.redoStack = rn.redoStack[:0]
+	}
 	if val != rn.value && rn.onChange != nil {
 		rn.onChange(val)
 	}

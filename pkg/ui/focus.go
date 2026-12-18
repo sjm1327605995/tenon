@@ -4,30 +4,55 @@ package ui
 // clearFocus clears keyboard focus and transient input selection/IME state while
 // bumping visualVersion so focus rings and carets repaint on idle frames.
 func (g *game) clearFocus() {
-	if f := g.focusedFiber; f != nil && f.rnode != nil {
-		f.rnode.composeLo, f.rnode.composeHi = 0, 0
-		f.rnode.selAnchor = f.rnode.caretPos
+	prev := g.focusedFiber
+	if prev != nil && prev.rnode != nil {
+		prev.rnode.composeLo, prev.rnode.composeHi = 0, 0
+		prev.rnode.selAnchor = prev.rnode.caretPos
 	}
-	if g.focusedFiber != nil || g.focusVisible || g.inputSelecting || g.imeComposing {
+	if prev != nil || g.focusVisible || g.inputSelecting || g.imeComposing {
 		g.visualVersion++
 	}
 	g.focusedFiber = nil
 	g.focusVisible = false
 	g.inputSelecting, g.imeComposing = false, false
+	if prev != nil && !prev.unmounted && prev.rnode != nil && prev.rnode.onBlur != nil {
+		prev.rnode.onBlur()
+	}
 }
 
 func (g *game) setFocus(n *renderNode, visible bool) {
-	g.visualVersion++
 	if n == nil || !n.focusable || n.isDisabled() {
 		g.clearFocus()
 		return
 	}
+	prev := g.focusedFiber
+	nextVisible := visible || n.kind == rnInput
+	if prev == n.owner {
+		if g.focusVisible != nextVisible {
+			g.focusVisible = nextVisible
+			g.visualVersion++
+		}
+		g.revealFocus(n)
+		return
+	}
+	if prev != nil && prev.rnode != nil {
+		prev.rnode.composeLo, prev.rnode.composeHi = 0, 0
+		prev.rnode.selAnchor = prev.rnode.caretPos
+	}
+	g.visualVersion++
 	g.focusedFiber = n.owner
-	g.focusVisible = visible || n.kind == rnInput
+	g.focusVisible = nextVisible
+	g.inputSelecting, g.imeComposing = false, false
 	if n.kind == rnInput {
 		n.caretPos, n.selAnchor = len(n.value), len(n.value)
 	}
 	g.revealFocus(n)
+	if prev != nil && !prev.unmounted && prev.rnode != nil && prev.rnode.onBlur != nil {
+		prev.rnode.onBlur()
+	}
+	if n.owner != nil && !n.owner.unmounted && n.onFocus != nil {
+		n.onFocus()
+	}
 }
 
 func (g *game) focusNode(n *renderNode) {
