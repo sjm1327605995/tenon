@@ -358,3 +358,56 @@ func TestFormInputAndButtonShortcuts(t *testing.T) {
 		t.Fatal("OutlineButton Reset did not clear FormInput")
 	}
 }
+
+func TestButtonPressAndDarkSwitchTrackColors(t *testing.T) {
+	// Light theme Ghost and Outline buttons must stay light gray on press (not black-on-black).
+	h := ui.Mount(ui.ThemeProvider(ThemePreset("zinc", false),
+		ui.Div(ui.Style(ui.Column, ui.Gap(8), ui.Padding(16)),
+			Button(ButtonProps{Variant: Ghost, OnClick: func() {}}, ui.Text("InputGroup")),
+			Button(ButtonProps{Variant: Outline, OnClick: func() {}}, ui.Text("OutlineBtn")),
+		),
+	), 320, 160)
+	defer h.Close()
+
+	for _, label := range []string{"InputGroup", "OutlineBtn"} {
+		btn := h.Root().ByText(label)
+		b := btn.Bounds()
+		btn.Press(true)
+		found := false
+		for _, op := range h.Paint() {
+			if op.Kind == "rect" && op.Rect.X <= b.X && op.Rect.Y <= b.Y &&
+				op.Rect.X+op.Rect.W >= b.X+b.W && op.Rect.Y+op.Rect.H >= b.Y+b.H &&
+				op.Rect.W < 300 && op.Color.A == 255 {
+				found = true
+				if op.Color.R < 180 || op.Color.G < 180 || op.Color.B < 180 {
+					t.Fatalf("%s pressed background too dark in light theme: %+v", label, op.Color)
+				}
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("did not find painted background rect for pressed %s", label)
+		}
+		btn.Press(false)
+	}
+
+	// Dark theme unchecked Switch track must stay dark muted gray (not inverted bright white).
+	hDark := ui.Mount(ui.ThemeProvider(ThemePreset("zinc", true),
+		ui.Div(ui.Style(ui.Padding(16)), Switch(SwitchProps{Checked: false})),
+	), 160, 80)
+	defer hDark.Close()
+
+	foundTrack := false
+	for _, op := range hDark.Paint() {
+		if op.Kind == "rect" && op.Rect.W == 32 && op.Rect.H == 18 {
+			foundTrack = true
+			if op.Color.R > 120 || op.Color.G > 120 || op.Color.B > 120 {
+				t.Fatalf("dark mode unchecked Switch track too bright: %+v", op.Color)
+			}
+			break
+		}
+	}
+	if !foundTrack {
+		t.Fatal("did not find painted Switch track rect")
+	}
+}

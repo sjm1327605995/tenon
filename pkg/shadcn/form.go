@@ -73,7 +73,7 @@ func switchC(p SwitchProps) *ui.Node {
 	x := target
 	offTrack := th.Input
 	if isDark(th) {
-		offTrack = over(th.Input, th.Foreground, 0.14)
+		offTrack = over(th.Foreground, th.Input, 0.14)
 	}
 	st := []ui.StyleOpt{ui.Width(32), ui.Height(18), ui.Radius(radiusFull), ui.JustifyStart,
 		ui.ItemsCenter, ui.Bg(ui.Mix(offTrack, th.Primary, x)), shadowXs()}

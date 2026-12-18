@@ -85,7 +85,7 @@ func button(p ButtonProps) *ui.Node {
 		}
 		shadow = shadowXs()
 		if down {
-			bg, fg = over(th.Accent, th.Foreground, 0.08), th.AccentForeground
+			bg, fg = over(th.Foreground, surfaceInputHover(th), 0.08), th.AccentForeground
 		} else if active {
 			bg, fg = surfaceInputHover(th), th.AccentForeground
 		}
@@ -100,14 +100,14 @@ func button(p ButtonProps) *ui.Node {
 	case Ghost:
 		bg, fg = ui.Transparent, th.Foreground
 		if down {
-			bg, fg = over(th.Accent, th.Foreground, 0.08), th.AccentForeground
+			bg, fg = over(th.Foreground, th.Accent, 0.08), th.AccentForeground
 		} else if active {
 			bg, fg = th.Accent, th.AccentForeground
 		}
 	case Link:
 		bg, fg = ui.Transparent, th.Primary
 		if active {
-			fg = over(th.Primary, th.MutedForeground, 0.25)
+			fg = over(th.MutedForeground, th.Primary, 0.25)
 		}
 	default: // Default
 		shadow = shadowXs()
