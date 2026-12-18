@@ -13,18 +13,18 @@ import (
 
 type docsApp struct {
 	ui.Component
-	page, selected string
-	query, copied  string
-	dark           bool
-	globalCommand  bool
-	previewText    string
-	previewOTP     string
-	previewChecked bool
-	previewRadio   string
-	previewSelect  string
-	previewCombo   string
-	previewTab     int
-	previewPage    int
+	page, selected     string
+	query, copied      string
+	dark               bool
+	globalCommand      bool
+	previewText        string
+	previewOTP         string
+	previewChecked     bool
+	previewRadio       string
+	previewSelect      string
+	previewCombo       string
+	previewTab         int
+	previewPage        int
 	previewToggle      bool
 	previewDialog      bool
 	previewAlertDialog bool
@@ -32,19 +32,19 @@ type docsApp struct {
 	previewSheet       bool
 	previewDrawer      bool
 	previewCommand     bool
-	previewDate    time.Time
-	previewValue   float32
-	playDirection  string
-	playJustify    string
-	playAlign      string
-	playContent    string
-	playSelf       string
-	playBox        string
-	playGap        float32
-	playPadding    float32
-	playWrap       bool
-	playRTL        bool
-	playReady      bool
+	previewDate        time.Time
+	previewValue       float32
+	playDirection      string
+	playJustify        string
+	playAlign          string
+	playContent        string
+	playSelf           string
+	playBox            string
+	playGap            float32
+	playPadding        float32
+	playWrap           bool
+	playRTL            bool
+	playReady          bool
 }
 
 func (a *docsApp) update(fn func()) { a.Context().Update(fn) }

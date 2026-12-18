@@ -279,7 +279,9 @@ func DropdownMenuRoot(p DropdownMenuRootProps, children ...*ui.Node) *ui.Node {
 }
 
 // DropdownMenuTrigger anchors the dropdown menu and toggles it on click.
-func DropdownMenuTrigger(children ...*ui.Node) *ui.Node { return primitives.PopoverTrigger(children...) }
+func DropdownMenuTrigger(children ...*ui.Node) *ui.Node {
+	return primitives.PopoverTrigger(children...)
+}
 
 // DropdownMenuContent renders the anchored shadcn v4 menu panel in a Portal with vertical arrow nav.
 func DropdownMenuContent(children ...*ui.Node) *ui.Node {

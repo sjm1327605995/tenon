@@ -43,7 +43,7 @@ type game struct {
 	scrollDragStartY       float32
 	scrollDragStartScrollY float32
 	pressedNode            *renderNode
-	inputSelecting       bool
+	inputSelecting         bool
 
 	hoverX, hoverY  float32 // 上次计算悬停链时的光标位置（用于空闲时跳过重算）
 	hitVersion      uint64
