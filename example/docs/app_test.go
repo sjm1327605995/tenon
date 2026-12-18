@@ -102,3 +102,25 @@ func TestIconFilterIsBounded(t *testing.T) {
 		t.Fatalf("unexpected icons: %v", got)
 	}
 }
+
+func TestAllDocsComponentsHaveRealPreviews(t *testing.T) {
+	for _, component := range docComponents {
+		app := &docsApp{page: "components", selected: component.Name}
+		h := ui.Mount(ui.Render(app), 1280, 900)
+		if h.Root().ByText(component.Name + " 使用同一组件生命周期").Exists() {
+			h.Close()
+			t.Fatalf("component %q fell back to placeholder preview", component.Name)
+		}
+		h.Close()
+	}
+}
+
+func TestDocsAppFromEnv(t *testing.T) {
+	t.Setenv("TENON_DOCS_DARK", "1")
+	t.Setenv("TENON_DOCS_PAGE", "components")
+	t.Setenv("TENON_DOCS_COMPONENT", "Tabs")
+	app := newDocsAppFromEnv()
+	if !app.dark || app.page != "components" || app.selected != "Tabs" {
+		t.Fatalf("newDocsAppFromEnv() = dark:%v page:%q selected:%q", app.dark, app.page, app.selected)
+	}
+}
