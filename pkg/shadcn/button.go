@@ -63,37 +63,57 @@ func button(p ButtonProps) *ui.Node {
 		style = append(style, ui.Height(36), ui.PaddingXY(16, 0))
 	}
 
-	// 变体配色 + hover（bg-*/90|80 用 alpha-over-背景 近似）。
+	// 变体配色 + hover/active（1:1 对齐 shadcn/ui v4 New York）。
 	active := hovered && !p.Disabled
+	down := pressed && !p.Disabled
 	bg, fg, border := th.Primary, th.PrimaryForeground, ui.Transparent
 	bordered := false
 	var shadow ui.StyleOpt
 	switch p.Variant {
 	case Destructive:
-		bg, fg = th.Destructive, ui.White
-		if active {
+		bg, fg = th.Destructive, th.DestructiveForeground
+		shadow = shadowXs()
+		if down {
+			bg = over(th.Destructive, th.Background, 0.82)
+		} else if active {
 			bg = over(th.Destructive, th.Background, 0.9)
 		}
 	case Outline:
-		bg, fg, border, bordered = th.Background, th.Foreground, th.Border, true
+		bg, fg, border, bordered = surfaceInput(th), th.Foreground, th.Border, true
+		if isDark(th) {
+			border = th.Input
+		}
 		shadow = shadowXs()
-		if active {
-			bg, fg = th.Accent, th.AccentForeground
+		if down {
+			bg, fg = over(th.Accent, th.Foreground, 0.08), th.AccentForeground
+		} else if active {
+			bg, fg = surfaceInputHover(th), th.AccentForeground
 		}
 	case Secondary:
 		bg, fg = th.Secondary, th.SecondaryForeground
-		if active {
+		shadow = shadowXs()
+		if down {
+			bg = over(th.Secondary, th.Background, 0.72)
+		} else if active {
 			bg = over(th.Secondary, th.Background, 0.8)
 		}
 	case Ghost:
 		bg, fg = ui.Transparent, th.Foreground
-		if active {
+		if down {
+			bg, fg = over(th.Accent, th.Foreground, 0.08), th.AccentForeground
+		} else if active {
 			bg, fg = th.Accent, th.AccentForeground
 		}
 	case Link:
-		bg, fg = ui.Transparent, th.Primary // hover:underline 暂无下划线支持
-	default: // Default
+		bg, fg = ui.Transparent, th.Primary
 		if active {
+			fg = over(th.Primary, th.MutedForeground, 0.25)
+		}
+	default: // Default
+		shadow = shadowXs()
+		if down {
+			bg = over(th.Primary, th.Background, 0.82)
+		} else if active {
 			bg = over(th.Primary, th.Background, 0.9)
 		}
 	}
@@ -104,9 +124,6 @@ func button(p ButtonProps) *ui.Node {
 	}
 	if shadow != nil {
 		style = append(style, shadow)
-	}
-	if pressed && !p.Disabled {
-		style = append(style, ui.Scale(0.97))
 	}
 	if p.Disabled {
 		style = append(style, ui.Opacity(0.5))

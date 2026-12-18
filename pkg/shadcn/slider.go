@@ -77,11 +77,11 @@ func slider(p SliderProps) *ui.Node {
 				return false
 			}
 		}),
-		ui.Div(ui.Style(ui.Width(w), ui.Height(6), ui.Radius(3), ui.Bg(th.Secondary), ui.Absolute, ui.Top(7))),
+		ui.Div(ui.Style(ui.Width(w), ui.Height(6), ui.Radius(3), ui.Bg(th.Muted), ui.Absolute, ui.Top(7))),
 		ui.Div(ui.Style(ui.Width(fill), ui.Height(6), ui.Radius(3), ui.Bg(th.Primary), ui.Absolute, ui.Top(7))),
 		ui.Div(
 			ui.Style(ui.Width(18), ui.Height(18), ui.Radius(9), ui.Bg(th.Background),
-				ui.Border(2, th.Primary), ui.Absolute, ui.Top(1), ui.Left(fill-9)),
+				ui.Border(1.5, th.Primary), shadowSm(), ui.Absolute, ui.Top(1), ui.Left(fill-9)),
 			ui.OnDrag(func(dx, _ float32) {
 				if p.OnChange != nil {
 					p.OnChange(clampf(p.Value+dx/w*span, p.Min, p.Max))
@@ -99,8 +99,9 @@ func progress(value float32) *ui.Node {
 	th := ui.UseTheme()
 	value = clampf(value, 0, 1)
 	w := float32(240)
+	// shadcn v4: h-2 rounded-full bg-primary/20 + bg-primary indicator。
 	return ui.Div(
-		ui.Style(ui.Width(w), ui.Height(8), ui.Radius(4), ui.Bg(th.Secondary)),
-		ui.Div(ui.Style(ui.Width(w*value), ui.Height(8), ui.Radius(4), ui.Bg(th.Primary))),
+		ui.Style(ui.Width(w), ui.Height(8), ui.Radius(radiusFull), ui.Bg(over(th.Primary, th.Background, 0.2)), ui.Clip),
+		ui.Div(ui.Style(ui.Width(w*value), ui.Height(8), ui.Radius(radiusFull), ui.Bg(th.Primary))),
 	)
 }

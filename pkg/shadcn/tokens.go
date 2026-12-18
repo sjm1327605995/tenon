@@ -40,3 +40,76 @@ func shadowLg() ui.StyleOpt { return ui.Shadow(ui.Color{A: 36}, 0, 10, 18, -3) }
 // bg — the translation of Tailwind's "bg-primary/90" style opacity modifiers.
 // e.g. over(th.Primary, th.Background, 0.9) == bg-primary/90.
 func over(fg, bg ui.Color, alpha float32) ui.Color { return ui.Mix(bg, fg, alpha) }
+
+// isDark reports whether the theme uses a dark background surface.
+func isDark(th ui.Theme) bool {
+	lum := 0.299*float32(th.Background.R) + 0.587*float32(th.Background.G) + 0.114*float32(th.Background.B)
+	return lum < 128
+}
+
+// surfaceInput matches shadcn v4's "bg-transparent dark:bg-input/30" input/outline surface.
+func surfaceInput(th ui.Theme) ui.Color {
+	if isDark(th) {
+		return over(th.Input, th.Background, 0.35)
+	}
+	return th.Background
+}
+
+// surfaceInputHover matches shadcn v4's "hover:bg-accent dark:hover:bg-input/50".
+func surfaceInputHover(th ui.Theme) ui.Color {
+	if isDark(th) {
+		return over(th.Input, th.Background, 0.55)
+	}
+	return th.Accent
+}
+
+// ---- Official shadcn/ui Theme Presets ----
+
+// ThemePreset returns a light/dark shadcn/ui theme by palette name:
+// "zinc" (default), "neutral", "slate", "rose", "blue", "violet".
+func ThemePreset(name string, dark bool) ui.Theme {
+	th := ui.LightTheme
+	if dark {
+		th = ui.DarkTheme
+	}
+	switch name {
+	case "slate":
+		if dark {
+			th.Background = ui.Hex("#020617")
+			th.Card, th.Popover = ui.Hex("#0f172a"), ui.Hex("#0f172a")
+			th.Secondary, th.Muted, th.Accent = ui.Hex("#1e293b"), ui.Hex("#1e293b"), ui.Hex("#1e293b")
+			th.MutedForeground = ui.Hex("#94a3b8")
+			th.Border, th.Input = ui.Hex("#1e293b"), ui.Hex("#1e293b")
+		} else {
+			th.Primary = ui.Hex("#0f172a")
+			th.Secondary, th.Muted, th.Accent = ui.Hex("#f1f5f9"), ui.Hex("#f1f5f9"), ui.Hex("#f1f5f9")
+			th.MutedForeground = ui.Hex("#64748b")
+			th.Border, th.Input = ui.Hex("#e2e8f0"), ui.Hex("#e2e8f0")
+		}
+	case "rose":
+		if dark {
+			th.Primary, th.PrimaryForeground = ui.Hex("#e11d48"), ui.Hex("#fff1f2")
+			th.Ring = ui.Hex("#e11d48")
+		} else {
+			th.Primary, th.PrimaryForeground = ui.Hex("#e11d48"), ui.Hex("#fff1f2")
+			th.Ring = ui.Hex("#e11d48")
+		}
+	case "blue":
+		if dark {
+			th.Primary, th.PrimaryForeground = ui.Hex("#3b82f6"), ui.Hex("#0f172a")
+			th.Ring = ui.Hex("#2563eb")
+		} else {
+			th.Primary, th.PrimaryForeground = ui.Hex("#2563eb"), ui.Hex("#f8fafc")
+			th.Ring = ui.Hex("#2563eb")
+		}
+	case "violet":
+		if dark {
+			th.Primary, th.PrimaryForeground = ui.Hex("#6d28d9"), ui.Hex("#f5f3ff")
+			th.Ring = ui.Hex("#7c3aed")
+		} else {
+			th.Primary, th.PrimaryForeground = ui.Hex("#7c3aed"), ui.Hex("#f5f3ff")
+			th.Ring = ui.Hex("#7c3aed")
+		}
+	}
+	return th
+}

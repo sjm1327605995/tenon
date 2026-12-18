@@ -7,34 +7,39 @@ import ui "github.com/sjm1327605995/tenon/pkg/ui"
 func Table(children ...*ui.Node) *ui.Node { return ui.Use(table, nodesProps{children}) }
 
 func table(p nodesProps) *ui.Node {
-	th := ui.UseTheme()
-	base := ui.Style(ui.Column, ui.Border(1, th.Border), ui.Radius(th.Radius), ui.Clip)
+	// shadcn v4: w-full text-sm，无强制外圆角硬框，由行间 border-b 分隔。
+	base := ui.Style(ui.Column, ui.WidthPct(100))
 	return ui.Div(append([]*ui.Node{base}, p.children...)...)
 }
 
-// TableRow 是一行，底部带分隔线。
+// TableRow 是一行，带 hover:bg-muted/50 与底部 border-b 分隔线。
 func TableRow(children ...*ui.Node) *ui.Node { return ui.Use(tableRow, nodesProps{children}) }
 
 func tableRow(p nodesProps) *ui.Node {
 	th := ui.UseTheme()
-	inner := ui.Div(append([]*ui.Node{ui.Style(ui.Row, ui.ItemsCenter)}, p.children...)...)
+	hovered, _, ia := ui.UseInteraction()
+	rowSt := []ui.StyleOpt{ui.Row, ui.ItemsCenter}
+	if hovered {
+		rowSt = append(rowSt, ui.Bg(over(th.Muted, th.Background, 0.5)))
+	}
+	inner := ui.Div(append([]*ui.Node{ui.Style(rowSt...), ia}, p.children...)...)
 	return ui.Div(ui.Style(ui.Column),
 		inner,
 		ui.Div(ui.Style(ui.Height(1), ui.Bg(th.Border))),
 	)
 }
 
-// TableHead 是表头单元格（弱化文字）。
+// TableHead 是表头单元格（shadcn v4: h-10 px-2 font-medium text-foreground）。
 func TableHead(text string) *ui.Node { return ui.Use(tableHead, text) }
 
 func tableHead(text string) *ui.Node {
 	th := ui.UseTheme()
-	return ui.Div(ui.Style(ui.Grow(1), ui.PaddingXY(14, 10)),
-		ui.Text(text, ui.FontSize(13), ui.TextColor(th.MutedForeground)))
+	return ui.Div(ui.Style(ui.Grow(1), ui.Height(40), ui.PaddingXY(12, 0), ui.ItemsCenter),
+		ui.Text(text, ui.FontSize(14), ui.Medium, ui.TextColor(th.Foreground)))
 }
 
-// TableCell 是数据单元格。
+// TableCell 是数据单元格（shadcn v4: p-2 align-middle）。
 func TableCell(children ...*ui.Node) *ui.Node {
-	base := ui.Style(ui.Grow(1), ui.PaddingXY(14, 10))
+	base := ui.Style(ui.Grow(1), ui.PaddingXY(12, 10), ui.FontSize(14))
 	return ui.Div(append([]*ui.Node{base}, children...)...)
 }

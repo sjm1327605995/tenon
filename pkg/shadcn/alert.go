@@ -20,20 +20,31 @@ func Alert(p AlertProps, children ...*ui.Node) *ui.Node {
 	return ui.Use(alert, p)
 }
 
+var alertVariantContext = ui.CreateContext(AlertDefault)
+
 func alert(p AlertProps) *ui.Node {
 	th := ui.UseTheme()
-	// shadcn v4: rounded-lg border px-4 py-3 text-sm bg-card；destructive 用 text-destructive。
+	// shadcn v4: rounded-lg border px-4 py-3 text-sm bg-card；destructive 用 text-destructive 且描述继承红色系。
 	fg, border := th.CardForeground, th.Border
 	if p.Variant == AlertDestructive {
-		fg, border = th.Destructive, th.Destructive
+		fg, border = th.Destructive, over(th.Destructive, th.Border, 0.65)
 	}
 	base := ui.Style(ui.Column, ui.Gap(4), ui.PaddingXY(16, 12), ui.Radius(radiusLg(th)),
 		ui.Border(1, border), ui.Bg(th.Card), ui.TextColor(fg))
-	return ui.Div(append([]*ui.Node{base}, p.children...)...)
+	return alertVariantContext.Provider(p.Variant, ui.Div(append([]*ui.Node{base}, p.children...)...))
 }
 
 // AlertTitle 继承 Alert 前景色（text-sm font-medium）。
 func AlertTitle(text string) *ui.Node { return ui.Text(text, ui.FontSize(14), ui.Medium) }
 
-// AlertDescription 使用弱化前景色。
-func AlertDescription(text string) *ui.Node { return ui.Use(mutedText, text) }
+// AlertDescription 在默认态使用弱化前景色，在 Destructive 变体下使用柔和警示色。
+func AlertDescription(text string) *ui.Node { return ui.Use(alertDescription, text) }
+
+func alertDescription(text string) *ui.Node {
+	th := ui.UseTheme()
+	col := th.MutedForeground
+	if ui.UseContext(alertVariantContext) == AlertDestructive {
+		col = over(th.Destructive, th.Card, 0.85)
+	}
+	return ui.Text(text, ui.FontSize(14), ui.TextColor(col))
+}

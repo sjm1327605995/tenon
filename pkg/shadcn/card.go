@@ -35,6 +35,11 @@ func CardFooter(children ...*ui.Node) *ui.Node {
 // CardTitle 继承 Card 前景色（text-base font-semibold）。
 func CardTitle(text string) *ui.Node { return ui.Text(text, ui.FontSize(16), ui.Semibold) }
 
+// CardAction 是标题栏右侧操作槽（对应 shadcn v4 CardAction）。
+func CardAction(children ...*ui.Node) *ui.Node {
+	return ui.Div(append([]*ui.Node{ui.Style(ui.Row, ui.ItemsCenter, ui.Gap(8))}, children...)...)
+}
+
 // CardDescription 使用弱化前景色。
 func CardDescription(text string) *ui.Node { return ui.Use(mutedText, text) }
 

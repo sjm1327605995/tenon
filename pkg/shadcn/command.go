@@ -64,15 +64,18 @@ func command(p CommandProps) *ui.Node {
 	}
 
 	box := []*ui.Node{
-		ui.Style(ui.Column, ui.Width(460), ui.Bg(th.Popover), ui.TextColor(th.PopoverForeground),
-			ui.Border(1, th.Border), ui.Radius(th.Radius+2), ui.Padding(6),
+		ui.Style(ui.Column, ui.Width(480), ui.Bg(th.Popover), ui.TextColor(th.PopoverForeground),
+			ui.Border(1, th.Border), ui.Radius(radiusLg(th)), shadowLg(), ui.Padding(6),
 			ui.Scale(0.98+0.02*prog)),
 		ui.OnClick(func() {}),
-		ui.Input(
-			inputFocusRef,
-			ui.Style(ui.Height(40), ui.PaddingXY(10, 0), ui.Bg(th.Popover), ui.TextColor(th.Foreground),
-				ui.FontSize(15), ui.ItemsCenter),
-			ui.Value(query), ui.OnChange(setQuery), ui.Placeholder(placeholder),
+		ui.Div(ui.Style(ui.Row, ui.ItemsCenter, ui.Gap(8), ui.PaddingXY(10, 0), ui.Height(42)),
+			ui.Icon(ui.IconSearch, 16, ui.TextColor(th.MutedForeground)),
+			ui.Input(
+				inputFocusRef,
+				ui.Style(ui.Grow(1), ui.Height(40), ui.Bg(th.Popover), ui.TextColor(th.Foreground),
+					ui.FontSize(14), ui.ItemsCenter),
+				ui.Value(query), ui.OnChange(setQuery), ui.Placeholder(placeholder),
+			),
 		),
 		ui.Div(ui.Style(ui.Height(1), ui.Bg(th.Border))),
 		ui.ScrollView(append([]*ui.Node{ui.Style(ui.Column, ui.MaxHeight(300), ui.PaddingXY(0, 4))}, rows...)...),

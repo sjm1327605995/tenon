@@ -29,17 +29,17 @@ var LightTheme = Theme{
 	Radius: 10,
 }
 
-// DarkTheme 是默认深色主题（shadcn zinc 风格）。
+// DarkTheme 是默认深色主题（shadcn v4 neutral/zinc 层级：Card/Popover 略亮于底色）。
 var DarkTheme = Theme{
 	Background: Hex("#0a0a0a"), Foreground: Hex("#fafafa"),
-	Card: Hex("#0a0a0a"), CardForeground: Hex("#fafafa"),
-	Popover: Hex("#0a0a0a"), PopoverForeground: Hex("#fafafa"),
+	Card: Hex("#171717"), CardForeground: Hex("#fafafa"),
+	Popover: Hex("#171717"), PopoverForeground: Hex("#fafafa"),
 	Primary: Hex("#fafafa"), PrimaryForeground: Hex("#18181b"),
 	Secondary: Hex("#27272a"), SecondaryForeground: Hex("#fafafa"),
 	Muted: Hex("#27272a"), MutedForeground: Hex("#a1a1aa"),
 	Accent: Hex("#27272a"), AccentForeground: Hex("#fafafa"),
-	Destructive: Hex("#7f1d1d"), DestructiveForeground: Hex("#fafafa"),
-	Border: Hex("#27272a"), Input: Hex("#27272a"), Ring: Hex("#d4d4d8"),
+	Destructive: Hex("#dc2626"), DestructiveForeground: Hex("#fafafa"),
+	Border: Hex("#27272a"), Input: Hex("#27272a"), Ring: Hex("#52525b"),
 	Radius: 10,
 }
 

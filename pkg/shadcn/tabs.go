@@ -1,6 +1,9 @@
 package shadcn
 
-import ui "github.com/sjm1327605995/tenon/pkg/ui"
+import (
+	"github.com/sjm1327605995/tenon/pkg/primitives"
+	ui "github.com/sjm1327605995/tenon/pkg/ui"
+)
 
 // ---- Tabs ----
 
@@ -15,31 +18,130 @@ func Tabs(p TabsProps) *ui.Node { return ui.Use(tabs, p) }
 
 func tabs(p TabsProps) *ui.Node {
 	th := ui.UseTheme()
-	// shadcn v4: list bg-muted rounded-lg p-[3px]；trigger rounded-md, active bg-background shadow-sm。
-	kids := []*ui.Node{ui.Style(ui.Row, ui.ItemsCenter, ui.Gap(4), ui.Padding(3),
+	// shadcn v4: list h-9 bg-muted rounded-lg p-[3px]；trigger text-sm font-medium rounded-md, active bg-background shadow-sm。
+	kids := []*ui.Node{ui.Style(ui.Row, ui.ItemsCenter, ui.Height(36), ui.Gap(2), ui.Padding(3),
 		ui.Radius(radiusLg(th)), ui.Bg(th.Muted)),
 		ui.ArrowNav(ui.NavHorizontal)} // 左右方向键在标签间移动焦点（WAI-ARIA tabs）
 	for i, label := range p.Tabs {
 		active := i == p.Active
 		idx := i
-		st := []ui.StyleOpt{ui.PaddingXY(10, 6), ui.Radius(radiusMd(th)), ui.ItemsCenter, ui.JustifyCenter}
-		fg := th.MutedForeground
-		if active {
-			st = append(st, ui.Bg(th.Background), shadowSm())
-			fg = th.Foreground
-		}
-		kids = append(kids, ui.Button(
-			ui.Style(st...),
-			ui.AccessibilityRoleOf(ui.AccessibilityRadioButton), ui.AccessibilitySelected(active),
-			ui.OnClick(func() {
+		kids = append(kids, ui.Use(tabItem, tabItemProps{
+			label:  label,
+			active: active,
+			onClick: func() {
 				if p.OnChange != nil {
 					p.OnChange(idx)
 				}
-			}),
-			ui.Text(label, ui.FontSize(14), ui.TextColor(fg)),
-		))
+			},
+		}))
 	}
 	return ui.Div(kids...)
+}
+
+type tabItemProps struct {
+	label   string
+	active  bool
+	onClick func()
+}
+
+func tabItem(p tabItemProps) *ui.Node {
+	th := ui.UseTheme()
+	hovered, _, ia := ui.UseInteraction()
+	st := []ui.StyleOpt{ui.Height(30), ui.PaddingXY(12, 0), ui.Radius(radiusMd(th)), ui.ItemsCenter, ui.JustifyCenter}
+	fg := th.MutedForeground
+	if p.active {
+		bg := th.Background
+		if isDark(th) {
+			bg = over(th.Input, th.Muted, 0.55)
+			st = append(st, ui.Border(1, th.Input))
+		}
+		st = append(st, ui.Bg(bg), shadowSm())
+		fg = th.Foreground
+	} else if hovered {
+		fg = th.Foreground
+	}
+	return ui.Button(
+		ui.Style(st...),
+		ui.AccessibilityRoleOf(ui.AccessibilityRadioButton), ui.AccessibilitySelected(p.active),
+		ui.OnClick(p.onClick), ia,
+		ui.Text(p.label, ui.FontSize(14), ui.Medium, ui.TextColor(fg)),
+	)
+}
+
+// ---- React-style Compound Tabs (powered by pkg/primitives) ----
+
+// TabsRootProps configures a React-style compound Tabs container.
+type TabsRootProps struct {
+	Value        string // non-empty => controlled
+	DefaultValue string // initial tab value when uncontrolled
+	OnChange     func(string)
+}
+
+// TabsRoot provides compound Tabs state to TabsList, TabsTrigger and TabsContent.
+func TabsRoot(p TabsRootProps, children ...*ui.Node) *ui.Node {
+	return primitives.TabsRoot(primitives.TabsRootProps{
+		Value:        p.Value,
+		DefaultValue: p.DefaultValue,
+		OnChange:     p.OnChange,
+		Style:        []ui.StyleOpt{ui.Column, ui.Gap(8)},
+	}, children...)
+}
+
+// TabsList renders the shadcn-styled segmented tablist bar.
+func TabsList(children ...*ui.Node) *ui.Node {
+	return ui.Use(tabsListC, nodesProps{children: children})
+}
+
+func tabsListC(p nodesProps) *ui.Node {
+	th := ui.UseTheme()
+	return primitives.TabsList(primitives.TabsListProps{
+		Style: []ui.StyleOpt{
+			ui.Row, ui.ItemsCenter, ui.Height(36), ui.Gap(2), ui.Padding(3),
+			ui.Radius(radiusLg(th)), ui.Bg(th.Muted),
+		},
+	}, p.children...)
+}
+
+// TabsTrigger renders a shadcn-styled trigger inside TabsList.
+func TabsTrigger(value string, children ...*ui.Node) *ui.Node {
+	return ui.Use(tabsTriggerC, tabsTriggerProps{value: value, children: children})
+}
+
+type tabsTriggerProps struct {
+	value    string
+	children []*ui.Node
+}
+
+func tabsTriggerC(p tabsTriggerProps) *ui.Node {
+	th := ui.UseTheme()
+	return primitives.TabsTrigger(primitives.TabsTriggerProps{
+		Value: p.value,
+		Render: func(active, hovered, _ bool) *ui.Node {
+			st := []ui.StyleOpt{
+				ui.Row, ui.Height(30), ui.PaddingXY(12, 0), ui.Radius(radiusMd(th)),
+				ui.ItemsCenter, ui.JustifyCenter, ui.Gap(6), ui.FontSize(14), ui.Medium,
+			}
+			fg := th.MutedForeground
+			if active {
+				bg := th.Background
+				if isDark(th) {
+					bg = over(th.Input, th.Muted, 0.55)
+					st = append(st, ui.Border(1, th.Input))
+				}
+				st = append(st, ui.Bg(bg), shadowSm())
+				fg = th.Foreground
+			} else if hovered {
+				fg = th.Foreground
+			}
+			st = append(st, ui.TextColor(fg))
+			return ui.Div(append([]*ui.Node{ui.Style(st...)}, p.children...)...)
+		},
+	})
+}
+
+// TabsContent renders children only when the enclosing TabsRoot value matches.
+func TabsContent(value string, children ...*ui.Node) *ui.Node {
+	return primitives.TabsContent(value, children...)
 }
 
 // ---- Toggle ----

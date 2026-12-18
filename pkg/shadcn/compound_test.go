@@ -1,0 +1,286 @@
+package shadcn
+
+import (
+	"testing"
+
+	ui "github.com/sjm1327605995/tenon/pkg/ui"
+)
+
+func TestCompoundTabsRootSwitchesPanels(t *testing.T) {
+	tree := ui.ThemeProvider(ThemePreset("zinc", false),
+		TabsRoot(TabsRootProps{DefaultValue: "account"},
+			TabsList(
+				TabsTrigger("account", ui.Text("Account")),
+				TabsTrigger("password", ui.Text("Password")),
+			),
+			TabsContent("account", ui.Text("Account Settings")),
+			TabsContent("password", ui.Text("Password Settings")),
+		),
+	)
+	h := ui.MountDefault(tree)
+	defer h.Close()
+
+	if !h.Root().ByText("Account Settings").Exists() || h.Root().ByText("Password Settings").Exists() {
+		t.Fatal("initial compound TabsContent mismatch")
+	}
+	if !h.Root().ByText("Password").Click() {
+		t.Fatal("failed to click compound TabsTrigger")
+	}
+	if !h.Root().ByText("Password Settings").Exists() || h.Root().ByText("Account Settings").Exists() {
+		t.Fatal("compound TabsRoot did not switch panel")
+	}
+}
+
+func TestCompoundDialogRootOpensAndCloses(t *testing.T) {
+	tree := ui.ThemeProvider(ThemePreset("zinc", true),
+		DialogRoot(DialogRootProps{},
+			DialogTrigger(Button(ButtonProps{Variant: Outline}, ui.Text("Open"))),
+			DialogContent(
+				DialogHeader(DialogTitle("Edit profile"), DialogDescription("Update details.")),
+				DialogFooter(DialogClose(Button(ButtonProps{}, ui.Text("Save")))),
+			),
+		),
+	)
+	h := ui.MountDefault(tree)
+	defer h.Close()
+
+	if len(h.Overlays()) != 0 {
+		t.Fatal("compound dialog should start closed")
+	}
+	if !h.Root().ByText("Open").Click() {
+		t.Fatal("failed to click DialogTrigger")
+	}
+	if len(h.Overlays()) != 1 || !h.Overlays()[0].ByText("Edit profile").Exists() {
+		t.Fatal("compound dialog did not open")
+	}
+	if !h.Overlays()[0].ByText("Save").Click() {
+		t.Fatal("failed to click DialogClose")
+	}
+	h.Step(250)
+	if len(h.Overlays()) != 0 {
+		t.Fatal("compound dialog did not close")
+	}
+}
+
+func TestThemePresetsDifferentiateDarkSurfaces(t *testing.T) {
+	dark := ThemePreset("zinc", true)
+	if dark.Card == dark.Background {
+		t.Fatal("dark theme Card surface should be distinct from Background")
+	}
+	rose := ThemePreset("rose", false)
+	if rose.Primary == ThemePreset("zinc", false).Primary {
+		t.Fatal("rose preset should override Primary color")
+	}
+}
+
+func TestCompoundAccordionRootTogglesItems(t *testing.T) {
+	tree := ui.ThemeProvider(ThemePreset("zinc", false),
+		AccordionRoot(AccordionRootProps{Collapsible: true, DefaultValue: "item-1"},
+			AccordionItem("item-1",
+				AccordionTrigger(ui.Text("Is it accessible?")),
+				AccordionContent(ui.Text("Yes. WAI-ARIA compliant.")),
+			),
+			AccordionItem("item-2",
+				AccordionTrigger(ui.Text("Is it styled?")),
+				AccordionContent(ui.Text("Yes. Matches shadcn/ui.")),
+			),
+		),
+	)
+	h := ui.MountDefault(tree)
+	defer h.Close()
+
+	if !h.Root().ByText("Yes. WAI-ARIA compliant.").Exists() || h.Root().ByText("Yes. Matches shadcn/ui.").Exists() {
+		t.Fatal("initial compound Accordion state mismatch")
+	}
+	if !h.Root().ByText("Is it styled?").Click() {
+		t.Fatal("failed to click second AccordionTrigger")
+	}
+	h.Step(250)
+	if !h.Root().ByText("Yes. Matches shadcn/ui.").Exists() || h.Root().ByText("Yes. WAI-ARIA compliant.").Exists() {
+		t.Fatal("compound Accordion did not switch active item")
+	}
+	if !h.Root().ByText("Is it styled?").Click() {
+		t.Fatal("failed to collapse active AccordionTrigger")
+	}
+	h.Step(250)
+	if h.Root().ByText("Yes. Matches shadcn/ui.").Exists() {
+		t.Fatal("collapsible Accordion did not close active item")
+	}
+}
+
+func TestCompoundPopoverRootOpensAndCloses(t *testing.T) {
+	tree := ui.ThemeProvider(ThemePreset("zinc", true),
+		PopoverRoot(PopoverRootProps{},
+			PopoverTrigger(Button(ButtonProps{Variant: Outline}, ui.Text("Open Popover"))),
+			PopoverContent(
+				ui.Text("Dimensions"),
+				PopoverClose(Button(ButtonProps{Size: SizeSm}, ui.Text("Done"))),
+			),
+		),
+	)
+	h := ui.MountDefault(tree)
+	defer h.Close()
+
+	if len(h.Overlays()) != 0 {
+		t.Fatal("compound popover should start closed")
+	}
+	if !h.Root().ByText("Open Popover").Click() {
+		t.Fatal("failed to click PopoverTrigger")
+	}
+	if len(h.Overlays()) != 1 || !h.Overlays()[0].ByText("Dimensions").Exists() {
+		t.Fatal("compound popover did not open")
+	}
+	if !h.Overlays()[0].ByText("Done").Click() {
+		t.Fatal("failed to click PopoverClose")
+	}
+	if len(h.Overlays()) != 0 {
+		t.Fatal("compound popover did not close")
+	}
+}
+
+func TestCompoundSelectRootSelectsValue(t *testing.T) {
+	var selected string
+	tree := ui.ThemeProvider(ThemePreset("zinc", false),
+		SelectRoot(SelectRootProps{OnValueChange: func(v string) { selected = v }},
+			SelectTrigger(SelectValue("Select a fruit")),
+			SelectContent(
+				SelectItem("apple", "Apple"),
+				SelectItem("banana", "Banana"),
+			),
+		),
+	)
+	h := ui.MountDefault(tree)
+	defer h.Close()
+
+	if !h.Root().ByText("Select a fruit").Exists() || len(h.Overlays()) != 0 {
+		t.Fatal("compound select should start closed with placeholder")
+	}
+	if !h.Root().ByText("Select a fruit").Click() {
+		t.Fatal("failed to open compound SelectTrigger")
+	}
+	if len(h.Overlays()) != 1 || !h.Overlays()[0].ByText("Banana").Click() {
+		t.Fatal("failed to click compound SelectItem")
+	}
+	if len(h.Overlays()) != 0 || selected != "banana" || !h.Root().ByText("Banana").Exists() {
+		t.Fatalf("compound select state mismatch: overlays=%d selected=%q", len(h.Overlays()), selected)
+	}
+}
+
+func TestCompoundSheetRootOpensAndCloses(t *testing.T) {
+	tree := ui.ThemeProvider(ThemePreset("zinc", true),
+		SheetRoot(SheetRootProps{Side: SheetRight},
+			SheetTrigger(Button(ButtonProps{Variant: Outline}, ui.Text("Open Sheet"))),
+			SheetContent(
+				SheetHeader(SheetTitle("Edit profile"), SheetDescription("Sheet body.")),
+				SheetFooter(SheetClose(Button(ButtonProps{}, ui.Text("Done")))),
+			),
+		),
+	)
+	h := ui.MountDefault(tree)
+	defer h.Close()
+
+	if len(h.Overlays()) != 0 {
+		t.Fatal("compound sheet should start closed")
+	}
+	if !h.Root().ByText("Open Sheet").Click() {
+		t.Fatal("failed to click SheetTrigger")
+	}
+	h.Step(250)
+	if len(h.Overlays()) != 1 || !h.Overlays()[0].ByText("Edit profile").Exists() {
+		t.Fatal("compound sheet did not open")
+	}
+	if !h.Overlays()[0].ByText("Done").Click() {
+		t.Fatal("failed to click SheetClose")
+	}
+	h.Step(260)
+	if len(h.Overlays()) != 0 {
+		t.Fatal("compound sheet did not close")
+	}
+}
+
+func TestCompoundDrawerRootOpensAndCloses(t *testing.T) {
+	tree := ui.ThemeProvider(ThemePreset("zinc", false),
+		DrawerRoot(DrawerRootProps{Height: 280},
+			DrawerTrigger(Button(ButtonProps{Variant: Outline}, ui.Text("Open Drawer"))),
+			DrawerContent(
+				DrawerHeader(DrawerTitle("Move Goal"), DrawerDescription("Set daily target.")),
+				DrawerFooter(DrawerClose(Button(ButtonProps{}, ui.Text("Submit")))),
+			),
+		),
+	)
+	h := ui.MountDefault(tree)
+	defer h.Close()
+
+	if len(h.Overlays()) != 0 {
+		t.Fatal("compound drawer should start closed")
+	}
+	if !h.Root().ByText("Open Drawer").Click() {
+		t.Fatal("failed to click DrawerTrigger")
+	}
+	h.Step(280)
+	if len(h.Overlays()) != 1 || !h.Overlays()[0].ByText("Move Goal").Exists() {
+		t.Fatal("compound drawer did not open")
+	}
+	if !h.Overlays()[0].ByText("Submit").Click() {
+		t.Fatal("failed to click DrawerClose")
+	}
+	h.Step(280)
+	if len(h.Overlays()) != 0 {
+		t.Fatal("compound drawer did not close")
+	}
+}
+
+func TestCompoundRadioGroupRootSelectsItem(t *testing.T) {
+	var picked string
+	tree := ui.ThemeProvider(ThemePreset("zinc", false),
+		RadioGroupRoot(RadioGroupRootProps{
+			DefaultValue:  "default",
+			OnValueChange: func(v string) { picked = v },
+		},
+			RadioGroupItem("default", "Default"),
+			RadioGroupItem("comfortable", "Comfortable"),
+		),
+	)
+	h := ui.MountDefault(tree)
+	defer h.Close()
+
+	if !h.Root().ByText("Comfortable").Click() {
+		t.Fatal("failed to click RadioGroupItem")
+	}
+	if picked != "comfortable" {
+		t.Fatalf("picked = %q, want comfortable", picked)
+	}
+}
+
+func TestCompoundDropdownMenuRootSelectsAndCloses(t *testing.T) {
+	var chosen string
+	tree := ui.ThemeProvider(ThemePreset("zinc", false),
+		DropdownMenuRoot(DropdownMenuRootProps{},
+			DropdownMenuTrigger(Button(ButtonProps{Variant: Outline}, ui.Text("Open Menu"))),
+			DropdownMenuContent(
+				DropdownMenuLabel("My Account"),
+				DropdownMenuSeparator(),
+				DropdownMenuItem("Profile", func() { chosen = "profile" }),
+				DropdownMenuItem("Billing", func() { chosen = "billing" }),
+			),
+		),
+	)
+	h := ui.MountDefault(tree)
+	defer h.Close()
+
+	if len(h.Overlays()) != 0 {
+		t.Fatal("compound dropdown menu should start closed")
+	}
+	if !h.Root().ByText("Open Menu").Click() {
+		t.Fatal("failed to click DropdownMenuTrigger")
+	}
+	if len(h.Overlays()) != 1 || !h.Overlays()[0].ByText("My Account").Exists() {
+		t.Fatal("compound dropdown menu did not open")
+	}
+	if !h.Overlays()[0].ByText("Billing").Click() {
+		t.Fatal("failed to click DropdownMenuItem")
+	}
+	if len(h.Overlays()) != 0 || chosen != "billing" {
+		t.Fatalf("dropdown menu state mismatch: overlays=%d chosen=%q", len(h.Overlays()), chosen)
+	}
+}

@@ -54,6 +54,8 @@ router: type Params map[string]string
 router: type Props struct { Initial string Params Params Screens map[string]Screen }
 router: type Route struct { Name string Params Params }
 router: type Screen = func(Params) *ui.Node
+shadcn: const AccordionMultiple = primitives.AccordionMultiple
+shadcn: const AccordionSingle = primitives.AccordionSingle
 shadcn: const AlertDefault AlertVariant = iota
 shadcn: const AlertDestructive
 shadcn: const BadgeDefault BadgeVariant = iota
@@ -73,6 +75,10 @@ shadcn: const SizeIcon
 shadcn: const SizeLg
 shadcn: const SizeSm
 shadcn: func Accordion(items []AccordionItemData) *ui.Node
+shadcn: func AccordionContent(children ...*ui.Node) *ui.Node
+shadcn: func AccordionItem(value string, children ...*ui.Node) *ui.Node
+shadcn: func AccordionRoot(p AccordionRootProps, children ...*ui.Node) *ui.Node
+shadcn: func AccordionTrigger(children ...*ui.Node) *ui.Node
 shadcn: func Alert(p AlertProps, children ...*ui.Node) *ui.Node
 shadcn: func AlertDescription(text string) *ui.Node
 shadcn: func AlertDialog(p AlertDialogProps) *ui.Node
@@ -87,6 +93,7 @@ shadcn: func Button(p ButtonProps, children ...*ui.Node) *ui.Node
 shadcn: func ButtonGroup(items []ButtonGroupItem) *ui.Node
 shadcn: func Calendar(p CalendarProps) *ui.Node
 shadcn: func Card(children ...*ui.Node) *ui.Node
+shadcn: func CardAction(children ...*ui.Node) *ui.Node
 shadcn: func CardContent(children ...*ui.Node) *ui.Node
 shadcn: func CardDescription(text string) *ui.Node
 shadcn: func CardFooter(children ...*ui.Node) *ui.Node
@@ -101,10 +108,30 @@ shadcn: func ContextMenu(trigger *ui.Node, items []MenuItem) *ui.Node
 shadcn: func DataTable(p DataTableProps) *ui.Node
 shadcn: func DatePicker(p DatePickerProps) *ui.Node
 shadcn: func Dialog(p DialogProps, children ...*ui.Node) *ui.Node
+shadcn: func DialogClose(children ...*ui.Node) *ui.Node
+shadcn: func DialogContent(children ...*ui.Node) *ui.Node
 shadcn: func DialogDescription(text string) *ui.Node
+shadcn: func DialogFooter(children ...*ui.Node) *ui.Node
+shadcn: func DialogHeader(children ...*ui.Node) *ui.Node
+shadcn: func DialogRoot(p DialogRootProps, children ...*ui.Node) *ui.Node
 shadcn: func DialogTitle(text string) *ui.Node
+shadcn: func DialogTrigger(children ...*ui.Node) *ui.Node
 shadcn: func Drawer(p DrawerProps, children ...*ui.Node) *ui.Node
+shadcn: func DrawerClose(children ...*ui.Node) *ui.Node
+shadcn: func DrawerContent(children ...*ui.Node) *ui.Node
+shadcn: func DrawerDescription(text string) *ui.Node
+shadcn: func DrawerFooter(children ...*ui.Node) *ui.Node
+shadcn: func DrawerHeader(children ...*ui.Node) *ui.Node
+shadcn: func DrawerRoot(p DrawerRootProps, children ...*ui.Node) *ui.Node
+shadcn: func DrawerTitle(text string) *ui.Node
+shadcn: func DrawerTrigger(children ...*ui.Node) *ui.Node
 shadcn: func DropdownMenu(trigger *ui.Node, items []MenuItem) *ui.Node
+shadcn: func DropdownMenuContent(children ...*ui.Node) *ui.Node
+shadcn: func DropdownMenuItem(label string, onSelect func()) *ui.Node
+shadcn: func DropdownMenuLabel(text string) *ui.Node
+shadcn: func DropdownMenuRoot(p DropdownMenuRootProps, children ...*ui.Node) *ui.Node
+shadcn: func DropdownMenuSeparator() *ui.Node
+shadcn: func DropdownMenuTrigger(children ...*ui.Node) *ui.Node
 shadcn: func Empty(p EmptyProps, actions ...*ui.Node) *ui.Node
 shadcn: func Field(p FieldProps, control *ui.Node) *ui.Node
 shadcn: func Form(p FormProps) *ui.Node
@@ -132,15 +159,32 @@ shadcn: func P(s string) *ui.Node
 shadcn: func Pagination(p PaginationProps) *ui.Node
 shadcn: func PieChart(p PieChartProps) *ui.Node
 shadcn: func Popover(trigger *ui.Node, content ...*ui.Node) *ui.Node
+shadcn: func PopoverClose(children ...*ui.Node) *ui.Node
+shadcn: func PopoverContent(children ...*ui.Node) *ui.Node
+shadcn: func PopoverRoot(p PopoverRootProps, children ...*ui.Node) *ui.Node
+shadcn: func PopoverTrigger(children ...*ui.Node) *ui.Node
 shadcn: func Progress(value float32) *ui.Node
 shadcn: func RadioGroup(p RadioGroupProps) *ui.Node
+shadcn: func RadioGroupItem(value, label string) *ui.Node
+shadcn: func RadioGroupRoot(p RadioGroupRootProps, children ...*ui.Node) *ui.Node
 shadcn: func Resizable(p ResizableProps) *ui.Node
 shadcn: func ScrollArea(height float32, children ...*ui.Node) *ui.Node
 shadcn: func Select(p SelectProps) *ui.Node
+shadcn: func SelectContent(children ...*ui.Node) *ui.Node
+shadcn: func SelectItem(value, label string) *ui.Node
+shadcn: func SelectRoot(p SelectRootProps, children ...*ui.Node) *ui.Node
+shadcn: func SelectTrigger(children ...*ui.Node) *ui.Node
+shadcn: func SelectValue(placeholder string) *ui.Node
 shadcn: func Separator(p SeparatorProps) *ui.Node
 shadcn: func Sheet(p SheetProps, children ...*ui.Node) *ui.Node
+shadcn: func SheetClose(children ...*ui.Node) *ui.Node
+shadcn: func SheetContent(children ...*ui.Node) *ui.Node
 shadcn: func SheetDescription(text string) *ui.Node
+shadcn: func SheetFooter(children ...*ui.Node) *ui.Node
+shadcn: func SheetHeader(children ...*ui.Node) *ui.Node
+shadcn: func SheetRoot(p SheetRootProps, children ...*ui.Node) *ui.Node
 shadcn: func SheetTitle(text string) *ui.Node
+shadcn: func SheetTrigger(children ...*ui.Node) *ui.Node
 shadcn: func Sidebar(p SidebarProps) *ui.Node
 shadcn: func Skeleton(width, height float32) *ui.Node
 shadcn: func Slider(p SliderProps) *ui.Node
@@ -152,10 +196,15 @@ shadcn: func TableCell(children ...*ui.Node) *ui.Node
 shadcn: func TableHead(text string) *ui.Node
 shadcn: func TableRow(children ...*ui.Node) *ui.Node
 shadcn: func Tabs(p TabsProps) *ui.Node
+shadcn: func TabsContent(value string, children ...*ui.Node) *ui.Node
+shadcn: func TabsList(children ...*ui.Node) *ui.Node
+shadcn: func TabsRoot(p TabsRootProps, children ...*ui.Node) *ui.Node
+shadcn: func TabsTrigger(value string, children ...*ui.Node) *ui.Node
 shadcn: func TextButton(text any, onClick func()) *ui.Node
 shadcn: func TextField(source any, onChange ...func(string)) *ui.Node
 shadcn: func TextMuted(s string, size float32) *ui.Node
 shadcn: func Textarea(p TextareaProps) *ui.Node
+shadcn: func ThemePreset(name string, dark bool) ui.Theme
 shadcn: func Toast(title, desc string)
 shadcn: func ToastError(title, desc string)
 shadcn: func Toaster() *ui.Node
@@ -163,6 +212,8 @@ shadcn: func Toggle(p ToggleProps, children ...*ui.Node) *ui.Node
 shadcn: func ToggleGroup(p ToggleGroupProps) *ui.Node
 shadcn: func Tooltip(text string, trigger *ui.Node) *ui.Node
 shadcn: type AccordionItemData struct { Title string Content []*ui.Node }
+shadcn: type AccordionMode = primitives.AccordionMode
+shadcn: type AccordionRootProps struct { Mode AccordionMode Value string DefaultValue string Collapsible bool OnChange func(string) }
 shadcn: type AlertDialogProps struct { Open bool Title string Description string CancelLabel string ActionLabel string OnCancel func() OnAction func() Destructive bool }
 shadcn: type AlertProps struct{ Variant AlertVariant }
 shadcn: type AlertVariant int
@@ -182,7 +233,10 @@ shadcn: type DataColumn struct { Key string Header string Sortable bool Width fl
 shadcn: type DataTableProps struct { Columns []DataColumn Rows []map[string]string Search bool PageSize int }
 shadcn: type DatePickerProps struct { Value time.Time OnChange func(time.Time) Placeholder string }
 shadcn: type DialogProps struct { Open bool OnClose func() }
+shadcn: type DialogRootProps struct { Open *bool DefaultOpen bool OnOpenChange func(bool) }
 shadcn: type DrawerProps struct { Open bool OnClose func() Height float32 }
+shadcn: type DrawerRootProps struct { Open *bool DefaultOpen bool OnOpenChange func(bool) Height float32 }
+shadcn: type DropdownMenuRootProps struct { Open *bool DefaultOpen bool OnOpenChange func(bool) }
 shadcn: type EmptyProps struct { Icon *ui.Node Title string Description string }
 shadcn: type FieldProps struct { Label string Description string Error string }
 shadcn: type FormField struct { Name string Label string Description string Initial string Validate func(value string) string Control func(value string, onChange func(string)) *ui.Node }
@@ -198,12 +252,16 @@ shadcn: type NavItem struct { Label string OnSelect func() Items []MenuItem }
 shadcn: type PaginationProps struct { Page, Total int OnChange func(int) }
 shadcn: type PieChartProps struct { Slices []PieSlice Size float32 Donut bool }
 shadcn: type PieSlice struct { Value float32 Color ui.Color Label string }
+shadcn: type PopoverRootProps struct { Open *bool DefaultOpen bool OnOpenChange func(bool) }
 shadcn: type RadioGroupProps struct { Value string Options []string OnChange func(string) }
+shadcn: type RadioGroupRootProps struct { Value string DefaultValue string OnValueChange func(string) Disabled bool }
 shadcn: type ResizableProps struct { Width, Height float32 Left, Right *ui.Node }
 shadcn: type SelectOption struct { Label string Value string }
 shadcn: type SelectProps struct { Value string Options []string Items []SelectOption OnChange func(string) Placeholder string Style []ui.StyleOpt }
+shadcn: type SelectRootProps struct { Value string DefaultValue string OnValueChange func(string) Open *bool DefaultOpen bool OnOpenChange func(bool) }
 shadcn: type SeparatorProps struct{ Vertical bool }
 shadcn: type SheetProps struct { Open bool OnClose func() Side SheetSide Width float32 }
+shadcn: type SheetRootProps struct { Open *bool DefaultOpen bool OnOpenChange func(bool) Side SheetSide Width float32 }
 shadcn: type SheetSide int
 shadcn: type SidebarGroup struct { Label string Items []SidebarItem }
 shadcn: type SidebarItem struct { Label string Icon *ui.Node Active bool OnClick func() }
@@ -214,6 +272,7 @@ shadcn: type SliderProps struct { Value, Min, Max float32 Step float32 OnChange 
 shadcn: type SpinnerProps struct { Size float32 Color ui.Color }
 shadcn: type SwitchProps struct { Checked bool OnChange func(bool) Disabled bool }
 shadcn: type TabsProps struct { Tabs []string Active int OnChange func(int) }
+shadcn: type TabsRootProps struct { Value string DefaultValue string OnChange func(string) }
 shadcn: type TextareaProps struct { Value string OnChange func(string) Placeholder string Rows int Disabled bool Bind values.Bind[string] }
 shadcn: type ToggleGroupProps struct { Value string Options []string OnChange func(string) }
 shadcn: type ToggleProps struct { Pressed bool OnChange func(bool) }
@@ -790,7 +849,7 @@ ui: type WindowConfig = windowConfig
 ui: var Black = Color{0, 0, 0, 255}
 ui: var Blue = Color{59, 130, 246, 255}
 ui: var DarkGray = Color{75, 85, 99, 255}
-ui: var DarkTheme = Theme{Background: Hex("#0a0a0a"), Foreground: Hex("#fafafa"), Card: Hex("#0a0a0a"), CardForeground: Hex("#fafafa"), Popover: Hex("#0a0a0a"), PopoverForeground: Hex("#fafafa"), Primary: Hex("#fafafa"), PrimaryForeground: Hex("#18181b"), Secondary: Hex("#27272a"), SecondaryForeground: Hex("#fafafa"), Muted: Hex("#27272a"), MutedForeground: Hex("#a1a1aa"), Accent: Hex("#27272a"), AccentForeground: Hex("#fafafa"), Destructive: Hex("#7f1d1d"), DestructiveForeground: Hex("#fafafa"), Border: Hex("#27272a"), Input: Hex("#27272a"), Ring: Hex("#d4d4d8"), Radius: 10}
+ui: var DarkTheme = Theme{Background: Hex("#0a0a0a"), Foreground: Hex("#fafafa"), Card: Hex("#171717"), CardForeground: Hex("#fafafa"), Popover: Hex("#171717"), PopoverForeground: Hex("#fafafa"), Primary: Hex("#fafafa"), PrimaryForeground: Hex("#18181b"), Secondary: Hex("#27272a"), SecondaryForeground: Hex("#fafafa"), Muted: Hex("#27272a"), MutedForeground: Hex("#a1a1aa"), Accent: Hex("#27272a"), AccentForeground: Hex("#fafafa"), Destructive: Hex("#dc2626"), DestructiveForeground: Hex("#fafafa"), Border: Hex("#27272a"), Input: Hex("#27272a"), Ring: Hex("#52525b"), Radius: 10}
 ui: var FrameSync = true
 ui: var Gray = Color{156, 163, 175, 255}
 ui: var Green = Color{34, 197, 94, 255}

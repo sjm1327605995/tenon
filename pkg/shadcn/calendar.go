@@ -37,14 +37,13 @@ func calendar(p CalendarProps) *ui.Node {
 		return nil
 	}, valYear, valMonth, valZero)
 
+	today := time.Now()
 	navBtn := func(label string, onClick func()) *ui.Node {
-		return ui.Div(ui.Style(ui.Width(28), ui.Height(28), ui.Radius(th.Radius-2),
-			ui.ItemsCenter, ui.JustifyCenter), ui.OnClick(onClick),
-			ui.Text(label, ui.FontSize(16), ui.TextColor(th.MutedForeground)))
+		return ui.Use(calNavBtn, calNavBtnProps{label: label, onClick: onClick})
 	}
 	header := ui.Div(ui.Style(ui.Row, ui.ItemsCenter, ui.JustifyBetween, ui.PaddingXY(4, 6)),
 		navBtn("‹", func() { setMonth(month.AddDate(0, -1, 0)) }),
-		ui.Text(fmt.Sprintf("%d 年 %d 月", month.Year(), int(month.Month())), ui.FontSize(14)),
+		ui.Text(fmt.Sprintf("%d 年 %d 月", month.Year(), int(month.Month())), ui.FontSize(14), ui.Medium),
 		navBtn("›", func() { setMonth(month.AddDate(0, 1, 0)) }),
 	)
 
@@ -58,20 +57,16 @@ func calendar(p CalendarProps) *ui.Node {
 
 	blank := func() *ui.Node { return ui.Div(ui.Style(ui.Width(34), ui.Height(34))) }
 	dayCell := func(day int, date time.Time) *ui.Node {
-		st := []ui.StyleOpt{ui.Width(34), ui.Height(34), ui.Radius(th.Radius - 2),
-			ui.ItemsCenter, ui.JustifyCenter}
-		fg := th.Foreground
-		if sameDay(date, p.Value) {
-			st = append(st, ui.Bg(th.Primary))
-			fg = th.PrimaryForeground
-		}
-		return ui.Div(ui.Style(st...),
-			ui.OnClick(func() {
+		return ui.Use(calDayCell, calDayCellProps{
+			day:      day,
+			selected: sameDay(date, p.Value),
+			isToday:  sameDay(date, today),
+			onClick: func() {
 				if p.OnChange != nil {
 					p.OnChange(date)
 				}
-			}),
-			ui.Text(fmt.Sprintf("%d", day), ui.FontSize(13), ui.TextColor(fg)))
+			},
+		})
 	}
 
 	startOffset := int(month.Weekday()) // 周日=0
@@ -96,7 +91,57 @@ func calendar(p CalendarProps) *ui.Node {
 	}
 
 	return ui.Div(append([]*ui.Node{
-		ui.Style(ui.Column, ui.Padding(12), ui.Border(1, th.Border), ui.Radius(th.Radius),
-			ui.Bg(th.Background), ui.TextColor(th.Foreground)),
+		ui.Style(ui.Column, ui.Padding(12), ui.Border(1, th.Border), ui.Radius(radiusMd(th)),
+			ui.Bg(th.Background), ui.TextColor(th.Foreground), shadowXs()),
 	}, grid...)...)
+}
+
+type calNavBtnProps struct {
+	label   string
+	onClick func()
+}
+
+func calNavBtn(p calNavBtnProps) *ui.Node {
+	th := ui.UseTheme()
+	hovered, _, ia := ui.UseInteraction()
+	st := []ui.StyleOpt{
+		ui.Width(28), ui.Height(28), ui.Radius(radiusMd(th)),
+		ui.Border(1, th.Border), ui.Bg(surfaceInput(th)), shadowXs(),
+		ui.ItemsCenter, ui.JustifyCenter,
+	}
+	fg := th.MutedForeground
+	if hovered {
+		st = append(st, ui.Bg(surfaceInputHover(th)))
+		fg = th.AccentForeground
+	}
+	return ui.Div(ui.Style(st...), ui.OnClick(p.onClick), ia,
+		ui.Text(p.label, ui.FontSize(16), ui.TextColor(fg)))
+}
+
+type calDayCellProps struct {
+	day      int
+	selected bool
+	isToday  bool
+	onClick  func()
+}
+
+func calDayCell(p calDayCellProps) *ui.Node {
+	th := ui.UseTheme()
+	hovered, _, ia := ui.UseInteraction()
+	st := []ui.StyleOpt{ui.Width(34), ui.Height(34), ui.Radius(radiusMd(th)),
+		ui.ItemsCenter, ui.JustifyCenter}
+	fg := th.Foreground
+	switch {
+	case p.selected:
+		st = append(st, ui.Bg(th.Primary))
+		fg = th.PrimaryForeground
+	case hovered:
+		st = append(st, ui.Bg(th.Accent))
+		fg = th.AccentForeground
+	case p.isToday:
+		st = append(st, ui.Bg(th.Accent))
+		fg = th.AccentForeground
+	}
+	return ui.Div(ui.Style(st...), ui.OnClick(p.onClick), ia,
+		ui.Text(fmt.Sprintf("%d", p.day), ui.FontSize(13), ui.StyleIf(p.selected || p.isToday, ui.Medium), ui.TextColor(fg)))
 }

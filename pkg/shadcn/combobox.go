@@ -62,14 +62,21 @@ func combobox(p ComboboxProps) *ui.Node {
 		}
 	}
 
+	hovered, _, ia := ui.UseInteraction()
 	minW := p.Width
 	if minW <= 0 {
 		minW = 220
 	}
-	trigger := ui.Div(ref, triggerFocusRef,
-		ui.Style(ui.Row, ui.ItemsCenter, ui.JustifyBetween, ui.Gap(8), ui.Height(38),
-			ui.PaddingXY(12, 0), ui.Radius(th.Radius), ui.Border(1, th.Input),
-			ui.Bg(th.Background), ui.MinWidth(minW)),
+	border := th.Input
+	triggerBg := surfaceInput(th)
+	if hovered {
+		border = over(th.Ring, th.Input, 0.55)
+		triggerBg = surfaceInputHover(th)
+	}
+	trigger := ui.Div(ref, triggerFocusRef, ia,
+		ui.Style(ui.Row, ui.ItemsCenter, ui.JustifyBetween, ui.Gap(8), ui.Height(36),
+			ui.PaddingXY(12, 0), ui.Radius(radiusMd(th)), ui.Border(1, border),
+			ui.Bg(triggerBg), shadowXs(), ui.MinWidth(minW)),
 		ui.OnClick(func() { setOpen(!open) }),
 		ui.Text(label, ui.FontSize(14), ui.TextColor(labelColor)),
 		ui.Icon(ui.IconChevronDown, 16, ui.TextColor(th.MutedForeground)),
@@ -108,10 +115,13 @@ func combobox(p ComboboxProps) *ui.Node {
 	// 面板内容：整块设为纵向 ArrowNav 组（搜索框 ↓ 进列表、行间 ↑↓ 移动）
 	content := []*ui.Node{
 		ui.ArrowNav(ui.NavVertical),
-		ui.Input(inputFocusRef,
-			ui.Style(ui.Height(36), ui.PaddingXY(8, 0), ui.Bg(th.Popover), ui.TextColor(th.Foreground),
-				ui.FontSize(14), ui.ItemsCenter),
-			ui.Value(query), ui.OnChange(setQuery), ui.Placeholder(searchPh),
+		ui.Div(ui.Style(ui.Row, ui.ItemsCenter, ui.Gap(8), ui.PaddingXY(8, 0), ui.Height(36)),
+			ui.Icon(ui.IconSearch, 14, ui.TextColor(th.MutedForeground)),
+			ui.Input(inputFocusRef,
+				ui.Style(ui.Grow(1), ui.Height(34), ui.Bg(th.Popover), ui.TextColor(th.Foreground),
+					ui.FontSize(14), ui.ItemsCenter),
+				ui.Value(query), ui.OnChange(setQuery), ui.Placeholder(searchPh),
+			),
 		),
 		ui.Div(ui.Style(ui.Height(1), ui.Bg(th.Border))),
 		ui.ScrollView(append([]*ui.Node{ui.Style(ui.Column, ui.MaxHeight(240), ui.PaddingXY(0, 4))}, rows...)...),
