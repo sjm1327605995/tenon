@@ -5,6 +5,7 @@ import argparse
 import io
 import json
 from pathlib import Path
+import re
 import tarfile
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -12,16 +13,57 @@ import xml.etree.ElementTree as ET
 COMMIT = "c7977adf07596b573bb01ff83e9c29501d1e341b"
 ARCHIVE = f"https://github.com/lucide-icons/lucide/archive/{COMMIT}.tar.gz"
 
+_CMD_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]")
+_NUM_RE = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
+
 
 def number(element, name, default=0.0):
     value = element.get(name)
     return float(value) if value is not None else default
 
 
+def normalize_leading_moveto(d):
+    """Convert an element-leading lowercase 'm' to absolute 'M' for the first pair.
+
+    Per SVG 1.1 / SVG 2 section 9.3.3, a leading 'm' at the start of a <path d="...">
+    treats its FIRST coordinate pair as absolute coordinates, while any subsequent
+    coordinate pairs in that same command remain RELATIVE lineto ('l').
+
+    When multiple <path> elements are concatenated into a single 'd' string, leaving
+    a leading lowercase 'm' unchanged turns it into a relative move from the end of
+    the previous element, shifting entire subpaths off the 24x24 viewBox.
+    """
+    s = d.strip()
+    if not s or s[0] != "m":
+        return s
+
+    rest = s[1:]
+    next_cmd = _CMD_RE.search(rest)
+    if next_cmd:
+        args_str = rest[: next_cmd.start()]
+        tail = rest[next_cmd.start() :]
+    else:
+        args_str = rest
+        tail = ""
+
+    nums = list(_NUM_RE.finditer(args_str))
+    if len(nums) < 2:
+        return "M" + rest
+
+    x0, y0 = nums[0].group(0), nums[1].group(0)
+    if len(nums) == 2:
+        return f"M{x0} {y0}{tail}"
+
+    after_first_pair = args_str[nums[1].end() :].lstrip(" ,\t\r\n")
+    if after_first_pair:
+        return f"M{x0} {y0}l{after_first_pair}{tail}"
+    return f"M{x0} {y0}{tail}"
+
+
 def path_data(element):
     tag = element.tag.rsplit("}", 1)[-1]
     if tag == "path":
-        return element.get("d", "")
+        return normalize_leading_moveto(element.get("d", ""))
     if tag == "line":
         return f"M{number(element, 'x1')} {number(element, 'y1')}L{number(element, 'x2')} {number(element, 'y2')}"
     if tag in ("polyline", "polygon"):

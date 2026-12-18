@@ -26,6 +26,16 @@ func calendar(p CalendarProps) *ui.Node {
 		base = time.Now()
 	}
 	month, setMonth := ui.UseState(time.Date(base.Year(), base.Month(), 1, 0, 0, 0, 0, time.Local))
+	valYear, valMonth, valZero := p.Value.Year(), p.Value.Month(), p.Value.IsZero()
+	ui.UseEffect(func() ui.Cleanup {
+		if !valZero {
+			target := time.Date(valYear, valMonth, 1, 0, 0, 0, 0, time.Local)
+			if month.Year() != target.Year() || month.Month() != target.Month() {
+				setMonth(target)
+			}
+		}
+		return nil
+	}, valYear, valMonth, valZero)
 
 	navBtn := func(label string, onClick func()) *ui.Node {
 		return ui.Div(ui.Style(ui.Width(28), ui.Height(28), ui.Radius(th.Radius-2),

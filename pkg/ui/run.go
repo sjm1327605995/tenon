@@ -396,6 +396,9 @@ func (g *game) handleInput() {
 		n := g.interactiveHit(x, y)
 		// 聚焦：命中 input 则聚焦；单击定位光标并开始拖选，双击选词，三击选全部
 		if n != nil && n.kind == rnInput {
+			if g.focusedFiber != n.owner {
+				g.visualVersion++
+			}
 			g.focusedFiber = n.owner
 			c := n.caretAt(x, y)
 			now := time.Now()
@@ -437,6 +440,15 @@ func (g *game) handleInput() {
 				g.dragging = c
 				g.dragLastX, g.dragLastY = float32(x), float32(y)
 				break
+			}
+		}
+		// 按下坐标：向上找第一个 onPointerDown；若已命中更内层的 onDrag（如滑块拇指），不抢占拖拽。
+		if g.dragging == nil {
+			for c := n; c != nil; c = c.parent {
+				if c.onPointerDown != nil {
+					c.onPointerDown((float32(x)-c.bounds.X)/uiScale, (float32(y)-c.bounds.Y)/uiScale)
+					break
+				}
 			}
 		}
 		// 点击冒泡：从命中节点向上找第一个 onClick
@@ -504,16 +516,35 @@ func (g *game) handleKeyboardNav() {
 	if input.KeyJustPressed(keyTab) {
 		g.focusNext(!input.KeyPressed(keyShift))
 	}
-	// 方向键：在导航组内移动焦点（输入框聚焦时 moveFocusInGroup 自动放行给光标）
+	// 聚焦元素自定义按键处理（如 Slider 的左右/上下/Home/End 调节）
+	handledKey := func(k inKey) bool {
+		if f := g.focusedFiber; f != nil && !f.unmounted && f.rnode != nil && !f.rnode.isDisabled() && f.rnode.onKeyDown != nil {
+			return f.rnode.onKeyDown(k)
+		}
+		return false
+	}
+	// 方向键：优先交给聚焦元素的 OnKeyDown，否则在导航组内移动焦点（输入框聚焦时自动放行给光标）
 	switch {
 	case input.KeyJustPressed(keyDown):
-		g.moveFocusInGroup(true, NavVertical)
+		if !handledKey(keyDown) {
+			g.moveFocusInGroup(true, NavVertical)
+		}
 	case input.KeyJustPressed(keyUp):
-		g.moveFocusInGroup(false, NavVertical)
+		if !handledKey(keyUp) {
+			g.moveFocusInGroup(false, NavVertical)
+		}
 	case input.KeyJustPressed(keyRight):
-		g.moveFocusInGroup(true, NavHorizontal)
+		if !handledKey(keyRight) {
+			g.moveFocusInGroup(true, NavHorizontal)
+		}
 	case input.KeyJustPressed(keyLeft):
-		g.moveFocusInGroup(false, NavHorizontal)
+		if !handledKey(keyLeft) {
+			g.moveFocusInGroup(false, NavHorizontal)
+		}
+	case input.KeyJustPressed(keyHome):
+		handledKey(keyHome)
+	case input.KeyJustPressed(keyEnd):
+		handledKey(keyEnd)
 	}
 	if input.KeyJustPressed(keyEscape) {
 		g.fireEscape()
@@ -552,7 +583,7 @@ func (g *game) fireEscape() {
 	if n := len(g.escStack); n > 0 {
 		(*g.escStack[n-1].fn)()
 	} else {
-		g.focusedFiber = nil
+		g.clearFocus()
 	}
 }
 

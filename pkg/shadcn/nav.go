@@ -15,7 +15,10 @@ func NavigationMenu(items []NavItem) *ui.Node { return ui.Use(navMenu, navProps{
 
 func navMenu(p navProps) *ui.Node {
 	th := ui.UseTheme()
-	kids := []*ui.Node{ui.Style(ui.Row, ui.Gap(4), ui.Padding(4), ui.Radius(th.Radius), ui.Bg(th.Muted))}
+	kids := []*ui.Node{
+		ui.Style(ui.Row, ui.Gap(4), ui.Padding(4), ui.Radius(th.Radius), ui.Bg(th.Muted)),
+		ui.ArrowNav(ui.NavHorizontal),
+	}
 	for _, it := range p.items {
 		item := it
 		label := ui.Div(
@@ -28,6 +31,7 @@ func navMenu(p navProps) *ui.Node {
 			onSel := item.OnSelect
 			kids = append(kids, ui.Div(
 				ui.Style(ui.PaddingXY(14, 7), ui.Radius(th.Radius-2), ui.ItemsCenter, ui.JustifyCenter),
+				ui.Focusable(true),
 				ui.OnClick(onSel),
 				ui.Text(item.Label, ui.FontSize(14)),
 			))

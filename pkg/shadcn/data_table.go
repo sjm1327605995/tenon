@@ -76,6 +76,7 @@ func dataTable(p DataTableProps) *ui.Node {
 				setSortKey(key)
 				setSortDesc(false)
 			}
+			setPage(0)
 		}
 	}
 

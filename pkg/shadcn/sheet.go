@@ -38,6 +38,9 @@ func sheet(p SheetProps) *ui.Node {
 	if w <= 0 {
 		w = 360
 	}
+	if vp := ui.Viewport(); vp.W > 0 && w > vp.W {
+		w = vp.W
+	}
 	tx := (1 - prog) * w
 	justify := ui.JustifyEnd
 	if p.Side == SheetLeft {

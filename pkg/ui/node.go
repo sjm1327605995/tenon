@@ -95,9 +95,12 @@ type hostProps struct {
 	onHover       func(bool)
 	onPress       func(bool)
 	onDrag        func(dx, dy float32)
-	onContextMenu func(x, y float32) // 右键（逻辑坐标）
+	onContextMenu func(x, y float32)  // 右键（逻辑坐标）
+	onPointerDown func(x, y float32)  // 左键按下（节点局部逻辑坐标）
+	onKeyDown     func(InputKey) bool // 聚焦时按键按下（返回 true 消费）
 	measure       *measureHook
 	scrollRef     *scrollHook // UseScroll：把该 ScrollView 的滚动状态写回
+	focusRef      *FocusRef   // UseFocus：绑定该元素以支持程序化聚焦/恢复焦点
 
 	// 方向键导航组（ArrowNav）：组内可聚焦项用方向键移动焦点
 	navGroup  bool
@@ -297,6 +300,17 @@ func Class(v string) *Node {
 func Id(v string) *Node { return &Node{typ: typeAttr, applyAttr: func(hp *hostProps) { hp.id = v }} }
 func OnClick(fn func()) *Node {
 	return &Node{typ: typeAttr, applyAttr: func(hp *hostProps) { hp.onClick = fn }}
+}
+
+// OnPointerDown registers a left-press callback receiving node-local logical coordinates.
+func OnPointerDown(fn func(x, y float32)) *Node {
+	return &Node{typ: typeAttr, applyAttr: func(hp *hostProps) { hp.onPointerDown = fn }}
+}
+
+// OnKeyDown registers a key-press callback invoked while the element is focused.
+// Returning true consumes the key and prevents default arrow-key group navigation.
+func OnKeyDown(fn func(InputKey) bool) *Node {
+	return &Node{typ: typeAttr, applyAttr: func(hp *hostProps) { hp.onKeyDown = fn }}
 }
 func Key(v string) *Node {
 	return &Node{typ: typeAttr, key: v, applyAttr: func(hp *hostProps) { hp.key = v }}

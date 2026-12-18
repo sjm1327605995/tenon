@@ -19,7 +19,18 @@ func datePicker(p DatePickerProps) *ui.Node {
 	th := ui.UseTheme()
 	open, setOpen := ui.UseState(false)
 	ref, rect := ui.UseMeasure()
+	triggerFocusRef, focusTrigger := ui.UseFocus()
+	wasOpen := ui.UseRef(false)
 	ui.UseEscape(open, func() { setOpen(false) })
+	ui.UseEffect(func() ui.Cleanup {
+		if open {
+			*wasOpen = true
+		} else if *wasOpen {
+			*wasOpen = false
+			focusTrigger()
+		}
+		return nil
+	}, open)
 
 	label, color := p.Placeholder, th.MutedForeground
 	if label == "" {
@@ -29,10 +40,11 @@ func datePicker(p DatePickerProps) *ui.Node {
 		label, color = p.Value.Format("2006-01-02"), th.Foreground
 	}
 
-	trigger := ui.Div(ref,
+	trigger := ui.Div(ref, triggerFocusRef,
 		ui.Style(ui.Row, ui.ItemsCenter, ui.JustifyBetween, ui.Gap(8), ui.Height(36),
 			ui.PaddingXY(12, 0), ui.Radius(radiusMd(th)), ui.Border(1, th.Input),
 			ui.Bg(th.Background), ui.MinWidth(200)),
+		ui.Focusable(true),
 		ui.OnClick(func() { setOpen(!open) }),
 		ui.Text(label, ui.FontSize(14), ui.TextColor(color)),
 		ui.Icon(ui.IconChevronDown, 16, ui.TextColor(th.MutedForeground)),

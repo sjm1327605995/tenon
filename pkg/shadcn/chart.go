@@ -19,15 +19,25 @@ func BarChart(p BarChartProps) *ui.Node { return ui.Use(barChart, p) }
 
 func barChart(p BarChartProps) *ui.Node {
 	th := ui.UseTheme()
-	maxV := float32(1)
+	var maxV float32
 	for _, v := range p.Data {
 		if v > maxV {
 			maxV = v
 		}
 	}
+	if maxV <= 0 {
+		maxV = 1
+	}
+	barArea := p.Height - 26
+	if barArea < 0 {
+		barArea = 0
+	}
 	bars := []*ui.Node{ui.Style(ui.Row, ui.Gap(10), ui.Width(p.Width), ui.Height(p.Height))}
 	for i, v := range p.Data {
-		h := v / maxV * (p.Height - 26)
+		h := float32(0)
+		if v > 0 {
+			h = v / maxV * barArea
+		}
 		label := ""
 		if i < len(p.Labels) {
 			label = p.Labels[i]
@@ -69,8 +79,8 @@ func lineChart(p LineChartProps) *ui.Node {
 
 	kids := []*ui.Node{ui.Style(ui.Width(w), ui.Height(h))}
 	if p.Area {
-		// 闭合到底边形成面积
-		area := "M" + pts[0] + " L" + strings.Join(pts, " L") +
+		// 闭合到底边形成面积（从 pts[1:] 连接，避免重复起点 pts[0]）
+		area := "M" + pts[0] + " L" + strings.Join(pts[1:], " L") +
 			fmt.Sprintf(" L%.1f %.1f L%.1f %.1f Z", w-pad, h-pad, pad, h-pad)
 		kids = append(kids, ui.Div(ui.Style(ui.Absolute, ui.Left(0), ui.Top(0), ui.Opacity(0.18)),
 			ui.Vector(area, w, h, 0, ui.TextColor(th.Primary))))
@@ -119,6 +129,23 @@ type PieChartProps struct {
 // PieChart 饼图：各扇区按值占比，颜色可自定义。
 func PieChart(p PieChartProps) *ui.Node { return ui.Use(pieChart, p) }
 
+func pieSlicePath(cx, cy, r float32, ang, frac float64) string {
+	if frac >= 1-1e-6 {
+		// 整圆不能用单条起终点重合的 SVG 弧，拆成两条半圆弧避免退化不可见。
+		return fmt.Sprintf("M%.1f %.1f A%.1f %.1f 0 1 0 %.1f %.1f A%.1f %.1f 0 1 0 %.1f %.1f Z",
+			cx-r, cy, r, r, cx+r, cy, r, r, cx-r, cy)
+	}
+	next := ang + frac*2*math.Pi
+	x1, y1 := cx+r*float32(math.Cos(ang)), cy+r*float32(math.Sin(ang))
+	x2, y2 := cx+r*float32(math.Cos(next)), cy+r*float32(math.Sin(next))
+	large := 0
+	if frac > 0.5 {
+		large = 1
+	}
+	return fmt.Sprintf("M%.1f %.1f L%.1f %.1f A%.1f %.1f 0 %d 1 %.1f %.1f Z",
+		cx, cy, x1, y1, r, r, large, x2, y2)
+}
+
 func pieChart(p PieChartProps) *ui.Node {
 	sz := p.Size
 	if sz <= 0 {
@@ -126,7 +153,9 @@ func pieChart(p PieChartProps) *ui.Node {
 	}
 	var total float32
 	for _, s := range p.Slices {
-		total += s.Value
+		if s.Value > 0 {
+			total += s.Value
+		}
 	}
 	if total <= 0 {
 		return ui.Div(ui.Style(ui.Width(sz), ui.Height(sz)))
@@ -135,19 +164,14 @@ func pieChart(p PieChartProps) *ui.Node {
 	kids := []*ui.Node{ui.Style(ui.Width(sz), ui.Height(sz))}
 	ang := -math.Pi / 2 // 从顶部开始
 	for _, s := range p.Slices {
-		frac := float64(s.Value / total)
-		next := ang + frac*2*math.Pi
-		x1, y1 := cx+r*float32(math.Cos(ang)), cy+r*float32(math.Sin(ang))
-		x2, y2 := cx+r*float32(math.Cos(next)), cy+r*float32(math.Sin(next))
-		large := 0
-		if frac > 0.5 {
-			large = 1
+		if s.Value <= 0 {
+			continue
 		}
-		d := fmt.Sprintf("M%.1f %.1f L%.1f %.1f A%.1f %.1f 0 %d 1 %.1f %.1f Z",
-			cx, cy, x1, y1, r, r, large, x2, y2)
+		frac := float64(s.Value / total)
+		d := pieSlicePath(cx, cy, r, ang, frac)
 		kids = append(kids, ui.Div(ui.Style(ui.Absolute, ui.Left(0), ui.Top(0)),
 			ui.Vector(d, sz, sz, 0, ui.TextColor(s.Color))))
-		ang = next
+		ang += frac * 2 * math.Pi
 	}
 	return ui.Div(kids...)
 }

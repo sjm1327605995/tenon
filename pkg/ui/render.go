@@ -123,6 +123,8 @@ type renderNode struct {
 	onPress                  func(bool)
 	onDrag                   func(dx, dy float32)
 	onContextMenu            func(x, y float32)
+	onPointerDown            func(x, y float32)
+	onKeyDown                func(InputKey) bool
 	measure                  *measureHook
 	scrollRef                *scrollHook // UseScroll：写回滚动状态
 	focusable                bool
@@ -592,8 +594,13 @@ func applyHostProps(f *Fiber, rn *renderNode, hp *hostProps) {
 	rn.onPress = hp.onPress
 	rn.onDrag = hp.onDrag
 	rn.onContextMenu = hp.onContextMenu
+	rn.onPointerDown = hp.onPointerDown
+	rn.onKeyDown = hp.onKeyDown
 	rn.measure = hp.measure
 	rn.scrollRef = hp.scrollRef
+	if hp.focusRef != nil {
+		hp.focusRef.node = rn
+	}
 	rn.accessibilityLabel = hp.accessibilityLabel
 	rn.accessibilityRole = hp.accessibilityRole
 	rn.accessibilitySelected = hp.accessibilitySelected
@@ -739,9 +746,12 @@ func computeBounds(rn *renderNode, ox, oy float32) {
 	if rn.scroll {
 		var maxBottom float32
 		for _, c := range rn.children {
-			if b := c.yn.LayoutTop() + c.yn.LayoutHeight(); b > maxBottom {
+			if b := c.yn.LayoutTop() + c.yn.LayoutHeight() + c.yn.LayoutMargin(yoga.EdgeBottom); b > maxBottom {
 				maxBottom = b
 			}
+		}
+		if maxBottom > 0 {
+			maxBottom += rn.yn.LayoutPadding(yoga.EdgeBottom) + rn.yn.LayoutBorder(yoga.EdgeBottom)
 		}
 		rn.contentH = maxBottom
 		maxScroll := rn.contentH - rn.bounds.H

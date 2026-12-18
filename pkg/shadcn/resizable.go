@@ -22,6 +22,9 @@ func resizable(p ResizableProps) *ui.Node {
 		ui.Div(
 			ui.Style(ui.Width(6), ui.Height(p.Height), ui.Bg(th.Border)),
 			ui.OnDrag(func(dx, _ float32) {
+				if p.Width <= 0 {
+					return
+				}
 				setRatio(clampf(ratio+dx/p.Width, 0.15, 0.85))
 			}),
 		),

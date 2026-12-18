@@ -17,13 +17,27 @@ func Accordion(items []AccordionItemData) *ui.Node {
 
 func accordion(p accordionProps) *ui.Node {
 	openIdx, setOpen := ui.UseState(0) // 默认首项展开
-	kids := []*ui.Node{ui.Style(ui.Column)}
+	n := len(p.items)
+	cur := openIdx
+	if n == 0 {
+		cur = -1
+	} else if cur >= n {
+		cur = n - 1
+	}
+	ui.UseEffect(func() ui.Cleanup {
+		if cur != openIdx {
+			setOpen(cur)
+		}
+		return nil
+	}, n)
+
+	kids := []*ui.Node{ui.Style(ui.Column), ui.ArrowNav(ui.NavVertical)}
 	for i, it := range p.items {
 		idx := i
 		kids = append(kids, ui.Use(accordionItem, accordionItemProps{
-			title: it.Title, content: it.Content, open: openIdx == idx, last: i == len(p.items)-1,
+			title: it.Title, content: it.Content, open: cur == idx, last: i == n-1,
 			onToggle: func() {
-				if openIdx == idx {
+				if cur == idx {
 					setOpen(-1)
 				} else {
 					setOpen(idx)
@@ -66,6 +80,7 @@ func accordionItem(p accordionItemProps) *ui.Node {
 	// 触发头：justify-between，medium 14px，py-4，右侧旋转 chevron
 	header := ui.Div(
 		ui.Style(ui.Row, ui.ItemsCenter, ui.JustifyBetween, ui.PaddingXY(0, 16)),
+		ui.Focusable(true),
 		ui.OnClick(p.onToggle), ia,
 		ui.Text(p.title, ui.FontSize(14), ui.Medium, ui.TextColor(titleColor)),
 		ui.Div(ui.Style(ui.Rotate(chevRot)),

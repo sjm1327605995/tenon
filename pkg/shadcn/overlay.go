@@ -25,19 +25,29 @@ func useFloatingPosition(anchor ui.Rect, gap float32, above bool, opacity float3
 	marginX, marginY := min(float32(8), vp.W/2), min(float32(8), vp.H/2)
 	left := clampf(anchor.X, marginX, max(marginX, vp.W-marginX-rect.W))
 	below, over := anchor.Y+anchor.H+gap, anchor.Y-rect.H-gap
+	belowSpace := max(float32(0), vp.H-marginY-(anchor.Y+anchor.H+gap))
+	overSpace := max(float32(0), anchor.Y-gap-marginY)
 	top, alternate := below, over
+	topSpace, altSpace := belowSpace, overSpace
 	if above {
 		top, alternate = over, below
+		topSpace, altSpace = overSpace, belowSpace
 	}
+	chosenSpace := topSpace
 	fits := func(y float32) bool { return y >= marginY && y+rect.H <= vp.H-marginY }
-	if !fits(top) && fits(alternate) {
+	if !fits(top) && (fits(alternate) || altSpace > topSpace) {
 		top = alternate
+		chosenSpace = altSpace
+	}
+	maxH := max(float32(0), vp.H-2*marginY)
+	if rect.H > 0 && chosenSpace > 0 && chosenSpace < maxH {
+		maxH = chosenSpace
 	}
 	top = clampf(top, marginY, max(marginY, vp.H-marginY-rect.H))
 	return ref, []ui.StyleOpt{
 		ui.Absolute, ui.Left(left), ui.Top(top), ui.Opacity(opacity),
 		ui.MaxWidth(max(float32(0), vp.W-2*marginX)),
-		ui.MaxHeight(max(float32(0), vp.H-2*marginY)),
+		ui.MaxHeight(maxH),
 	}
 }
 
@@ -98,9 +108,20 @@ func popover(p popoverProps) *ui.Node {
 	th := ui.UseTheme()
 	open, setOpen := ui.UseState(false)
 	ref, rect := ui.UseMeasure()
+	triggerFocusRef, focusTrigger := ui.UseFocus()
+	wasOpen := ui.UseRef(false)
 	ui.UseEscape(open, func() { setOpen(false) })
+	ui.UseEffect(func() ui.Cleanup {
+		if open {
+			*wasOpen = true
+		} else if *wasOpen {
+			*wasOpen = false
+			focusTrigger()
+		}
+		return nil
+	}, open)
 	return ui.Fragment(
-		ui.Div(ref, ui.OnClick(func() { setOpen(!open) }), p.trigger),
+		ui.Div(ref, triggerFocusRef, ui.Focusable(true), ui.OnClick(func() { setOpen(!open) }), p.trigger),
 		ui.If(open, floatPanel(th, rect, func() { setOpen(false) },
 			rect.W, []ui.StyleOpt{ui.Column, ui.Gap(8), ui.Padding(14)}, p.content...)),
 	)
@@ -209,7 +230,18 @@ func dropdown(p dropdownProps) *ui.Node {
 	th := ui.UseTheme()
 	open, setOpen := ui.UseState(false)
 	ref, rect := ui.UseMeasure()
+	triggerFocusRef, focusTrigger := ui.UseFocus()
+	wasOpen := ui.UseRef(false)
 	ui.UseEscape(open, func() { setOpen(false) })
+	ui.UseEffect(func() ui.Cleanup {
+		if open {
+			*wasOpen = true
+		} else if *wasOpen {
+			*wasOpen = false
+			focusTrigger()
+		}
+		return nil
+	}, open)
 	rows := make([]*ui.Node, 0, len(p.items))
 	for _, it := range p.items {
 		item := it
@@ -223,7 +255,7 @@ func dropdown(p dropdownProps) *ui.Node {
 	// 上下方向键在菜单项间移动焦点（ArrowNav 属性会落到浮层面板的 Div 上）
 	content := append([]*ui.Node{ui.ArrowNav(ui.NavVertical)}, rows...)
 	return ui.Fragment(
-		ui.Div(ref, ui.OnClick(func() { setOpen(!open) }), p.trigger),
+		ui.Div(ref, triggerFocusRef, ui.Focusable(true), ui.OnClick(func() { setOpen(!open) }), p.trigger),
 		ui.If(open, floatPanel(th, rect, func() { setOpen(false) },
 			max(rect.W, 160), []ui.StyleOpt{ui.Column, ui.Padding(4)}, content...)),
 	)

@@ -3,7 +3,6 @@ package ui
 import (
 	"math"
 	"strconv"
-	"strings"
 
 	"gioui.org/f32"
 	"gioui.org/op/clip"
@@ -39,73 +38,197 @@ func (s *gioPathSink) closePath()                  { s.p.Close() }
 
 // svgParser 解析 d 属性，按 scale 缩放后驱动 sink。
 type svgParser struct {
-	sink   pathSink
-	px, py float32 // 当前点
-	sx, sy float32 // 子路径起点
-	scale  float32
+	sink           pathSink
+	px, py         float32 // 当前点
+	sx, sy         float32 // 子路径起点
+	lastCmd        byte
+	lastCX, lastCY float32 // 上一条三次贝塞尔的第二个控制点（供 S/s 反射）
+	lastQX, lastQY float32 // 上一条二次贝塞尔的控制点（供 T/t 反射）
+	scale          float32
 }
 
 func parseSVGInto(d string, scale float32, sink pathSink) {
 	(&svgParser{sink: sink, scale: scale}).parse(d)
 }
 
-func svgIsCommand(r rune) bool  { return strings.ContainsRune("MmLlHhVvCcSsQqTtAaZz", r) }
-func svgIsCommandB(b byte) bool { return b >= 'A' && b <= 'Z' || b >= 'a' && b <= 'z' }
+func svgIsCommandB(b byte) bool {
+	switch b {
+	case 'M', 'm', 'L', 'l', 'H', 'h', 'V', 'v',
+		'C', 'c', 'S', 's', 'Q', 'q', 'T', 't',
+		'A', 'a', 'Z', 'z':
+		return true
+	}
+	return false
+}
 
-func (p *svgParser) parse(d string) {
-	d = strings.TrimSpace(d)
-	if d == "" {
-		return
-	}
-	// 标准化：命令字母、逗号、负号前后补空格，便于分割。
-	var sb strings.Builder
-	for i, r := range d {
-		switch {
-		case svgIsCommand(r):
-			if i > 0 && d[i-1] != ' ' && d[i-1] != ',' {
-				sb.WriteByte(' ')
-			}
-			sb.WriteRune(r)
-			if i+1 < len(d) && d[i+1] != ' ' && d[i+1] != ',' && !svgIsCommand(rune(d[i+1])) {
-				sb.WriteByte(' ')
-			}
-		case r == ',':
-			sb.WriteByte(' ')
-		case r == '-' && i > 0 && !svgIsCommand(rune(d[i-1])) && d[i-1] != ' ' && d[i-1] != ',':
-			sb.WriteByte(' ')
-			sb.WriteRune(r)
-		default:
-			sb.WriteRune(r)
-		}
-	}
-	tokens := strings.Fields(sb.String())
-	i := 0
-	var lastCmd byte
-	for i < len(tokens) {
-		tok := tokens[i]
-		cmd := lastCmd
-		if svgIsCommandB(tok[0]) {
-			cmd = tok[0]
-			lastCmd = cmd
-			i++ // 注意：不能在此处 i>=len 就 break，否则末尾无参命令（如 Z）会漏掉
-		}
-		start := i
-		for i < len(tokens) && !svgIsCommandB(tokens[i][0]) {
-			i++
-		}
-		args := parseFloats(tokens[start:i])
-		p.exec(cmd, args)
+func isSVGWS(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '\f'
+}
+
+func isDigit(b byte) bool { return b >= '0' && b <= '9' }
+
+// svgLexer 按 SVG path 规范逐 token 读取命令、浮点数和弧标志位。
+// 正确处理：紧贴小数点（.5.5、1.2.3）、紧贴正负号（4-4、1+2）、
+// 科学计数法（1e-5、2E+3）以及紧贴的弧标志位（a5 5 0 0110 0）。
+type svgLexer struct {
+	s   string
+	pos int
+}
+
+func (l *svgLexer) skipSep() {
+	for l.pos < len(l.s) && (isSVGWS(l.s[l.pos]) || l.s[l.pos] == ',') {
+		l.pos++
 	}
 }
 
-func parseFloats(toks []string) []float32 {
-	res := make([]float32, 0, len(toks))
-	for _, t := range toks {
-		if f, err := strconv.ParseFloat(t, 64); err == nil {
-			res = append(res, float32(f))
+func (l *svgLexer) hasCommand() bool {
+	l.skipSep()
+	return l.pos < len(l.s) && svgIsCommandB(l.s[l.pos])
+}
+
+func (l *svgLexer) readCommand() byte {
+	l.skipSep()
+	if l.pos >= len(l.s) || !svgIsCommandB(l.s[l.pos]) {
+		return 0
+	}
+	c := l.s[l.pos]
+	l.pos++
+	return c
+}
+
+func (l *svgLexer) nextNumber() (float32, bool) {
+	l.skipSep()
+	if l.pos >= len(l.s) || svgIsCommandB(l.s[l.pos]) {
+		return 0, false
+	}
+	start := l.pos
+	if l.s[l.pos] == '+' || l.s[l.pos] == '-' {
+		l.pos++
+	}
+	hasInt := false
+	for l.pos < len(l.s) && isDigit(l.s[l.pos]) {
+		hasInt = true
+		l.pos++
+	}
+	hasFrac := false
+	if l.pos < len(l.s) && l.s[l.pos] == '.' {
+		l.pos++
+		for l.pos < len(l.s) && isDigit(l.s[l.pos]) {
+			hasFrac = true
+			l.pos++
 		}
 	}
-	return res
+	if !hasInt && !hasFrac {
+		l.pos = start
+		return 0, false
+	}
+	if l.pos < len(l.s) && (l.s[l.pos] == 'e' || l.s[l.pos] == 'E') {
+		expPos := l.pos
+		l.pos++
+		if l.pos < len(l.s) && (l.s[l.pos] == '+' || l.s[l.pos] == '-') {
+			l.pos++
+		}
+		hasExp := false
+		for l.pos < len(l.s) && isDigit(l.s[l.pos]) {
+			hasExp = true
+			l.pos++
+		}
+		if !hasExp {
+			l.pos = expPos
+		}
+	}
+	f, err := strconv.ParseFloat(l.s[start:l.pos], 64)
+	if err != nil {
+		return 0, false
+	}
+	return float32(f), true
+}
+
+func (l *svgLexer) nextFlag() (bool, bool) {
+	l.skipSep()
+	if l.pos >= len(l.s) {
+		return false, false
+	}
+	switch l.s[l.pos] {
+	case '0':
+		l.pos++
+		return false, true
+	case '1':
+		l.pos++
+		return true, true
+	default:
+		return false, false
+	}
+}
+
+func (p *svgParser) parse(d string) {
+	lex := svgLexer{s: d}
+	var cmd byte
+	firstCmd := true
+	for {
+		lex.skipSep()
+		if lex.pos >= len(lex.s) {
+			break
+		}
+		if lex.hasCommand() {
+			cmd = lex.readCommand()
+		} else if cmd == 0 {
+			break
+		}
+		if cmd == 'Z' || cmd == 'z' {
+			p.sink.closePath()
+			p.px, p.py = p.sx, p.sy
+			p.lastCmd = cmd
+			firstCmd = false
+			continue
+		}
+		if cmd == 'A' || cmd == 'a' {
+			consumed := false
+			for {
+				rx, ok1 := lex.nextNumber()
+				ry, ok2 := lex.nextNumber()
+				rot, ok3 := lex.nextNumber()
+				largeArc, ok4 := lex.nextFlag()
+				sweep, ok5 := lex.nextFlag()
+				x, ok6 := lex.nextNumber()
+				y, ok7 := lex.nextNumber()
+				if !(ok1 && ok2 && ok3 && ok4 && ok5 && ok6 && ok7) {
+					break
+				}
+				consumed = true
+				ex, ey := p.apply(x, y, cmd == 'A')
+				p.arcTo(rx*p.scale, ry*p.scale, rot, largeArc, sweep, ex, ey)
+				p.lastCmd = cmd
+			}
+			firstCmd = false
+			if !consumed {
+				break
+			}
+			continue
+		}
+		var args []float32
+		for {
+			v, ok := lex.nextNumber()
+			if !ok {
+				break
+			}
+			args = append(args, v)
+		}
+		if len(args) == 0 {
+			// 跳过无法识别的非命令字符，避免死循环
+			lex.pos++
+			firstCmd = false
+			continue
+		}
+		p.exec(cmd, args, firstCmd)
+		firstCmd = false
+		// 后续无命令字母的坐标对按 SVG 规范视为 L/l
+		if cmd == 'M' {
+			cmd = 'L'
+		} else if cmd == 'm' {
+			cmd = 'l'
+		}
+	}
 }
 
 func (p *svgParser) apply(x, y float32, abs bool) (float32, float32) {
@@ -115,24 +238,33 @@ func (p *svgParser) apply(x, y float32, abs bool) (float32, float32) {
 	return p.px + x*p.scale, p.py + y*p.scale
 }
 
-func (p *svgParser) exec(cmd byte, a []float32) {
+func (p *svgParser) exec(cmd byte, a []float32, firstCmd bool) {
 	abs := cmd >= 'A' && cmd <= 'Z'
 	switch cmd {
 	case 'M', 'm':
 		if len(a) < 2 {
 			return
 		}
-		p.px, p.py = p.apply(a[0], a[1], abs)
+		// SVG 规范 9.3.3：路径开头的首个小写 m 视为绝对坐标 M，其后的隐式折线仍为相对 l。
+		moveAbs := abs || firstCmd
+		p.px, p.py = p.apply(a[0], a[1], moveAbs)
 		p.sink.moveTo(p.px, p.py)
 		p.sx, p.sy = p.px, p.py
-		for i := 2; i+1 < len(a); i += 2 { // 后续坐标对视为 L
+		p.lastCmd = cmd
+		for i := 2; i+1 < len(a); i += 2 {
 			p.px, p.py = p.apply(a[i], a[i+1], abs)
 			p.sink.lineTo(p.px, p.py)
+			if abs {
+				p.lastCmd = 'L'
+			} else {
+				p.lastCmd = 'l'
+			}
 		}
 	case 'L', 'l':
 		for i := 0; i+1 < len(a); i += 2 {
 			p.px, p.py = p.apply(a[i], a[i+1], abs)
 			p.sink.lineTo(p.px, p.py)
+			p.lastCmd = cmd
 		}
 	case 'H', 'h':
 		for _, x := range a {
@@ -142,6 +274,7 @@ func (p *svgParser) exec(cmd byte, a []float32) {
 				p.px += x * p.scale
 			}
 			p.sink.lineTo(p.px, p.py)
+			p.lastCmd = cmd
 		}
 	case 'V', 'v':
 		for _, y := range a {
@@ -151,6 +284,7 @@ func (p *svgParser) exec(cmd byte, a []float32) {
 				p.py += y * p.scale
 			}
 			p.sink.lineTo(p.px, p.py)
+			p.lastCmd = cmd
 		}
 	case 'C', 'c':
 		for i := 0; i+5 < len(a); i += 6 {
@@ -159,13 +293,21 @@ func (p *svgParser) exec(cmd byte, a []float32) {
 			x, y := p.apply(a[i+4], a[i+5], abs)
 			p.sink.cubeTo(x1, y1, x2, y2, x, y)
 			p.px, p.py = x, y
+			p.lastCX, p.lastCY = x2, y2
+			p.lastCmd = cmd
 		}
 	case 'S', 's':
 		for i := 0; i+3 < len(a); i += 4 {
+			x1, y1 := p.px, p.py
+			if p.lastCmd == 'C' || p.lastCmd == 'c' || p.lastCmd == 'S' || p.lastCmd == 's' {
+				x1, y1 = 2*p.px-p.lastCX, 2*p.py-p.lastCY
+			}
 			x2, y2 := p.apply(a[i], a[i+1], abs)
 			x, y := p.apply(a[i+2], a[i+3], abs)
-			p.sink.cubeTo(p.px, p.py, x2, y2, x, y)
+			p.sink.cubeTo(x1, y1, x2, y2, x, y)
 			p.px, p.py = x, y
+			p.lastCX, p.lastCY = x2, y2
+			p.lastCmd = cmd
 		}
 	case 'Q', 'q':
 		for i := 0; i+3 < len(a); i += 4 {
@@ -173,22 +315,21 @@ func (p *svgParser) exec(cmd byte, a []float32) {
 			x, y := p.apply(a[i+2], a[i+3], abs)
 			p.sink.quadTo(x1, y1, x, y)
 			p.px, p.py = x, y
+			p.lastQX, p.lastQY = x1, y1
+			p.lastCmd = cmd
 		}
 	case 'T', 't':
 		for i := 0; i+1 < len(a); i += 2 {
+			x1, y1 := p.px, p.py
+			if p.lastCmd == 'Q' || p.lastCmd == 'q' || p.lastCmd == 'T' || p.lastCmd == 't' {
+				x1, y1 = 2*p.px-p.lastQX, 2*p.py-p.lastQY
+			}
 			x, y := p.apply(a[i], a[i+1], abs)
-			p.sink.quadTo(p.px, p.py, x, y)
+			p.sink.quadTo(x1, y1, x, y)
 			p.px, p.py = x, y
+			p.lastQX, p.lastQY = x1, y1
+			p.lastCmd = cmd
 		}
-	case 'A', 'a':
-		for i := 0; i+6 < len(a); i += 7 {
-			rx, ry := a[i]*p.scale, a[i+1]*p.scale
-			ex, ey := p.apply(a[i+5], a[i+6], abs)
-			p.arcTo(rx, ry, a[i+2], a[i+3] != 0, a[i+4] != 0, ex, ey)
-		}
-	case 'Z', 'z':
-		p.sink.closePath()
-		p.px, p.py = p.sx, p.sy
 	}
 }
 

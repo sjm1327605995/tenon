@@ -165,6 +165,21 @@ func (h *Harness) MouseDown(x, y float32) *Query {
 	} else {
 		h.g.focusClicked(n)
 	}
+	hasDrag := false
+	for c := n; c != nil; c = c.parent {
+		if c.onDrag != nil {
+			hasDrag = true
+			break
+		}
+	}
+	if !hasDrag {
+		for c := n; c != nil; c = c.parent {
+			if c.onPointerDown != nil {
+				c.onPointerDown((x-c.bounds.X)/uiScale, (y-c.bounds.Y)/uiScale)
+				break
+			}
+		}
+	}
 	for c := n; c != nil; c = c.parent {
 		if c.onClick != nil {
 			c.onClick()
@@ -215,7 +230,22 @@ func (h *Harness) ShiftTab() *Query {
 // (Left/Right); forward = Down/Right. Returns the newly focused node (unchanged
 // if no matching group contains focus). Settles afterward.
 func (h *Harness) Arrow(orient NavOrient, forward bool) *Query {
-	h.g.moveFocusInGroup(forward, orient)
+	k := keyDown
+	switch {
+	case orient == NavVertical && !forward:
+		k = keyUp
+	case orient == NavHorizontal && forward:
+		k = keyRight
+	case orient == NavHorizontal && !forward:
+		k = keyLeft
+	}
+	consumed := false
+	if rn := h.focusedRN(); rn != nil && !rn.isDisabled() && rn.onKeyDown != nil {
+		consumed = rn.onKeyDown(k)
+	}
+	if !consumed {
+		h.g.moveFocusInGroup(forward, orient)
+	}
 	h.settle()
 	return h.Focused()
 }

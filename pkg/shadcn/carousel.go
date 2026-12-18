@@ -26,7 +26,9 @@ func carousel(p CarouselProps) *ui.Node {
 	if n == 0 {
 		return ui.Div()
 	}
-	x := ui.UseTween(float32(idx)*p.Width, 300, ui.EaseInOut)
+	// 当 Slides 动态缩短时钳制当前下标，避免视图滑出末尾显示空白。
+	cur := clampInt(idx, 0, n-1)
+	x := ui.UseTween(float32(cur)*p.Width, 300, ui.EaseInOut)
 
 	strip := []*ui.Node{ui.Style(ui.Row, ui.Width(float32(n)*p.Width), ui.Height(p.Height),
 		ui.TranslateXY(-x, 0))}
@@ -42,7 +44,7 @@ func carousel(p CarouselProps) *ui.Node {
 	dots := []*ui.Node{ui.Style(ui.Row, ui.Gap(6), ui.ItemsCenter)}
 	for i := 0; i < n; i++ {
 		c := th.Muted
-		if i == idx {
+		if i == cur {
 			c = th.Primary
 		}
 		dots = append(dots, ui.Div(ui.Style(ui.Width(8), ui.Height(8), ui.Radius(4), ui.Bg(c))))
@@ -53,14 +55,14 @@ func carousel(p CarouselProps) *ui.Node {
 		viewport,
 		ui.Div(ui.Style(ui.Row, ui.Gap(14), ui.ItemsCenter),
 			carouselBtn(th, "‹", func() {
-				if idx > 0 {
-					setIdx(idx - 1)
+				if cur > 0 {
+					setIdx(cur - 1)
 				}
 			}),
 			ui.Div(dots...),
 			carouselBtn(th, "›", func() {
-				if idx < n-1 {
-					setIdx(idx + 1)
+				if cur < n-1 {
+					setIdx(cur + 1)
 				}
 			}),
 		),

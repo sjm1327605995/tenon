@@ -25,9 +25,11 @@ func command(p CommandProps) *ui.Node {
 	th := ui.UseTheme()
 	mounted, prog := ui.UseTransition(p.Open, 160)
 	query, setQuery := ui.UseState("")
+	inputFocusRef, focusInput := ui.UseFocus()
 	ui.UseEffect(func() ui.Cleanup {
 		if p.Open {
 			setQuery("")
+			focusInput()
 		}
 		return nil
 	}, p.Open)
@@ -45,7 +47,7 @@ func command(p CommandProps) *ui.Node {
 		placeholder = "输入命令搜索…"
 	}
 
-	rows := []*ui.Node{ui.Style(ui.Column)}
+	rows := []*ui.Node{ui.Style(ui.Column), ui.ArrowNav(ui.NavVertical)}
 	for _, it := range p.Items {
 		if query != "" && !strings.Contains(strings.ToLower(it.Label), strings.ToLower(query)) {
 			continue
@@ -67,6 +69,7 @@ func command(p CommandProps) *ui.Node {
 			ui.Scale(0.98+0.02*prog)),
 		ui.OnClick(func() {}),
 		ui.Input(
+			inputFocusRef,
 			ui.Style(ui.Height(40), ui.PaddingXY(10, 0), ui.Bg(th.Popover), ui.TextColor(th.Foreground),
 				ui.FontSize(15), ui.ItemsCenter),
 			ui.Value(query), ui.OnChange(setQuery), ui.Placeholder(placeholder),
@@ -76,6 +79,7 @@ func command(p CommandProps) *ui.Node {
 	}
 
 	return ui.Portal(
+		ui.TrapFocus(),
 		ui.Div(
 			ui.Style(ui.Grow(1), ui.Column, ui.ItemsCenter, ui.Bg(ui.Color{R: 0, G: 0, B: 0, A: uint8(120 * prog)})),
 			ui.OnClick(func() {

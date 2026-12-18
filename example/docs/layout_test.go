@@ -131,3 +131,103 @@ func TestDocsApplicationNarrowViewport(t *testing.T) {
 		t.Fatal("narrow viewport select did not update")
 	}
 }
+
+func TestYogaPlaygroundSelectKeyboardNavigation(t *testing.T) {
+	app := &docsApp{page: "layout"}
+	h := ui.Mount(ui.Render(app), 1280, 900)
+	defer h.Close()
+
+	trigger := h.Root().ByText("row")
+	bounds := trigger.Bounds()
+	h.MouseDown(bounds.X+bounds.W/2, bounds.Y+bounds.H/2)
+	if len(h.Overlays()) != 1 {
+		t.Fatalf("expected 1 overlay after opening direction select, got %d", len(h.Overlays()))
+	}
+	// Focus moves immediately to the selected option inside the overlay (no manual Tab needed).
+	if got := h.Focused().AllText(); got != "row" {
+		t.Fatalf("opening Select focused %q, want selected option %q", got, "row")
+	}
+	if got := h.Arrow(ui.NavVertical, true).AllText(); got != "column" {
+		t.Fatalf("ArrowDown inside direction Select focused %q, want %q", got, "column")
+	}
+	if !h.Enter() || app.playDirection != "column" {
+		t.Fatalf("Enter did not select column: playDirection=%q", app.playDirection)
+	}
+	if len(h.Overlays()) != 0 {
+		t.Fatalf("overlay remained open after keyboard selection")
+	}
+	if got := h.Focused().AllText(); got != "column" {
+		t.Fatalf("closing Select by Enter focused %q, want trigger %q", got, "column")
+	}
+
+	// Reopening focuses the newly selected option ("column"); Escape closes and restores trigger focus.
+	trigger = h.Root().ByText("column")
+	bounds = trigger.Bounds()
+	h.MouseDown(bounds.X+bounds.W/2, bounds.Y+bounds.H/2)
+	if len(h.Overlays()) != 1 {
+		t.Fatalf("expected 1 overlay on reopen, got %d", len(h.Overlays()))
+	}
+	if got := h.Focused().AllText(); got != "column" {
+		t.Fatalf("reopening Select focused %q, want selected option %q", got, "column")
+	}
+	h.Escape()
+	if len(h.Overlays()) != 0 {
+		t.Fatalf("Escape did not close direction Select")
+	}
+	if got := h.Focused().AllText(); got != "column" {
+		t.Fatalf("closing Select by Escape focused %q, want trigger %q", got, "column")
+	}
+
+	// Clicking outside closes the overlay and restores focus to the trigger.
+	h.MouseDown(bounds.X+bounds.W/2, bounds.Y+bounds.H/2)
+	if len(h.Overlays()) != 1 {
+		t.Fatalf("expected 1 overlay before outside click, got %d", len(h.Overlays()))
+	}
+	h.MouseDown(5, 5)
+	if len(h.Overlays()) != 0 {
+		t.Fatalf("outside click did not close direction Select")
+	}
+	if got := h.Focused().AllText(); got != "column" {
+		t.Fatalf("closing Select by outside click focused %q, want trigger %q", got, "column")
+	}
+}
+
+func TestYogaPlaygroundSliderTrackClickAndKeyboard(t *testing.T) {
+	app := &docsApp{page: "layout"}
+	h := ui.Mount(ui.Render(app), 1280, 900)
+	defer h.Close()
+
+	gapLabel := h.Root().ByText("gap 12").Bounds()
+	track := h.Root().Find(func(q *ui.Query) bool {
+		b := q.Bounds()
+		return b.W == 220 && b.H == 20 && b.Y >= gapLabel.Y && b.Y <= gapLabel.Y+40
+	})
+	if !track.Exists() {
+		t.Fatal("gap slider track not found")
+	}
+	tb := track.Bounds()
+	// Clicking near the middle of the track jumps to ~16 (snapped to step=1).
+	h.MouseDown(tb.X+tb.W/2, tb.Y+tb.H/2)
+	if app.playGap != 16 {
+		t.Fatalf("track midpoint click set gap=%v, want 16", app.playGap)
+	}
+	// Keyboard ArrowRight / ArrowLeft adjust by step while focused on the slider.
+	h.Arrow(ui.NavHorizontal, true)
+	if app.playGap != 17 {
+		t.Fatalf("ArrowRight set gap=%v, want 17", app.playGap)
+	}
+	h.Arrow(ui.NavHorizontal, false)
+	if app.playGap != 16 {
+		t.Fatalf("ArrowLeft set gap=%v, want 16", app.playGap)
+	}
+	// Clicking near the far right edge clamps cleanly to Max (32).
+	h.MouseDown(tb.X+tb.W-1, tb.Y+tb.H/2)
+	if app.playGap != 32 {
+		t.Fatalf("track right-edge click set gap=%v, want 32", app.playGap)
+	}
+	// ArrowRight at Max remains clamped at 32.
+	h.Arrow(ui.NavHorizontal, true)
+	if app.playGap != 32 {
+		t.Fatalf("ArrowRight past Max set gap=%v, want 32", app.playGap)
+	}
+}

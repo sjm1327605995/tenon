@@ -30,6 +30,9 @@ func drawer(p DrawerProps) *ui.Node {
 	if h <= 0 {
 		h = 320
 	}
+	if vp := ui.Viewport(); vp.H > 0 && h > vp.H {
+		h = vp.H
+	}
 	ty := (1 - prog) * h // 从底部滑上来
 
 	handle := ui.Div(ui.Style(ui.Row, ui.JustifyCenter, ui.PaddingXY(0, 6)),

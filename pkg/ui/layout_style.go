@@ -427,8 +427,12 @@ func syncLayout(node *yoga.Node, style layoutStyle, scale float32) {
 	node.StyleSetDisplay(settingValue(style.display, yoga.DisplayFlex))
 	node.StyleSetBoxSizing(settingValue(style.boxSizing, yoga.BoxSizingBorderBox))
 	node.StyleSetFlex(settingValue(style.flex, yoga.Undefined))
-	node.StyleSetFlexGrow(settingValue(style.flexGrow, 0))
-	node.StyleSetFlexShrink(settingValue(style.flexShrink, 0))
+	defaultGrow, defaultShrink := float32(0), float32(0)
+	if style.flex.set && !yoga.IsNaN(style.flex.value) {
+		defaultGrow, defaultShrink = yoga.Undefined, yoga.Undefined
+	}
+	node.StyleSetFlexGrow(settingValue(style.flexGrow, defaultGrow))
+	node.StyleSetFlexShrink(settingValue(style.flexShrink, defaultShrink))
 	node.StyleSetAspectRatio(settingValue(style.aspectRatio, yoga.Undefined))
 
 	basis := style.flexBasis
@@ -462,10 +466,18 @@ func syncLayout(node *yoga.Node, style layoutStyle, scale float32) {
 		setMaxDimensionLength(node, dimension, maxSize)
 	}
 	for _, edge := range edgeApplicationOrder {
-		setMarginLength(node, edge, Unset())
-		setPaddingLength(node, edge, Unset())
-		setBorderLength(node, edge, Unset())
-		setPositionLength(node, edge, Unset())
+		if style.margin[edge].unit == yoga.UnitUndefined && !node.StyleGetMargin(edge).IsUndefined() {
+			setMarginLength(node, edge, Unset())
+		}
+		if style.padding[edge].unit == yoga.UnitUndefined && !node.StyleGetPadding(edge).IsUndefined() {
+			setPaddingLength(node, edge, Unset())
+		}
+		if style.border[edge].unit == yoga.UnitUndefined && !yoga.IsNaN(node.StyleGetBorder(edge)) {
+			setBorderLength(node, edge, Unset())
+		}
+		if style.position[edge].unit == yoga.UnitUndefined && !node.StyleGetPosition(edge).IsUndefined() {
+			setPositionLength(node, edge, Unset())
+		}
 	}
 	for _, edge := range edgeApplicationOrder {
 		margin := style.margin[edge]

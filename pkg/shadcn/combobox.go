@@ -31,11 +31,21 @@ func combobox(p ComboboxProps) *ui.Node {
 	open, setOpen := ui.UseState(false)
 	query, setQuery := ui.UseState("")
 	ref, rect := ui.UseMeasure()
+	triggerFocusRef, focusTrigger := ui.UseFocus()
+	inputFocusRef, focusInput := ui.UseFocus()
+	wasOpen := ui.UseRef(false)
 	ui.UseEscape(open, func() { setOpen(false) })
-	// 关闭时清空搜索，下次打开是干净的
+	// 打开时自动聚焦搜索框；关闭时清空搜索并归还焦点给触发器（首次挂载不抢焦点）。
 	ui.UseEffect(func() ui.Cleanup {
-		if !open {
+		if open {
+			*wasOpen = true
+			focusInput()
+		} else {
 			setQuery("")
+			if *wasOpen {
+				*wasOpen = false
+				focusTrigger()
+			}
 		}
 		return nil
 	}, open)
@@ -56,7 +66,7 @@ func combobox(p ComboboxProps) *ui.Node {
 	if minW <= 0 {
 		minW = 220
 	}
-	trigger := ui.Div(ref,
+	trigger := ui.Div(ref, triggerFocusRef,
 		ui.Style(ui.Row, ui.ItemsCenter, ui.JustifyBetween, ui.Gap(8), ui.Height(38),
 			ui.PaddingXY(12, 0), ui.Radius(th.Radius), ui.Border(1, th.Input),
 			ui.Bg(th.Background), ui.MinWidth(minW)),
@@ -98,7 +108,7 @@ func combobox(p ComboboxProps) *ui.Node {
 	// 面板内容：整块设为纵向 ArrowNav 组（搜索框 ↓ 进列表、行间 ↑↓ 移动）
 	content := []*ui.Node{
 		ui.ArrowNav(ui.NavVertical),
-		ui.Input(
+		ui.Input(inputFocusRef,
 			ui.Style(ui.Height(36), ui.PaddingXY(8, 0), ui.Bg(th.Popover), ui.TextColor(th.Foreground),
 				ui.FontSize(14), ui.ItemsCenter),
 			ui.Value(query), ui.OnChange(setQuery), ui.Placeholder(searchPh),
@@ -119,10 +129,11 @@ type comboRowProps struct {
 	label    string
 	selected bool
 	onClick  func()
+	attrs    []*ui.Node
 }
 
-func comboRow(label string, selected bool, onClick func()) *ui.Node {
-	return ui.Use(comboRowImpl, comboRowProps{label: label, selected: selected, onClick: onClick})
+func comboRow(label string, selected bool, onClick func(), attrs ...*ui.Node) *ui.Node {
+	return ui.Use(comboRowImpl, comboRowProps{label: label, selected: selected, onClick: onClick, attrs: attrs})
 }
 
 func comboRowImpl(p comboRowProps) *ui.Node {
@@ -132,9 +143,11 @@ func comboRowImpl(p comboRowProps) *ui.Node {
 	if hovered {
 		st = append(st, ui.Bg(th.Accent), ui.TextColor(th.AccentForeground))
 	}
-	return ui.Div(ui.Style(st...), ui.OnClick(p.onClick), ia,
+	nodes := append([]*ui.Node{ui.Style(st...), ui.OnClick(p.onClick), ia}, p.attrs...)
+	nodes = append(nodes,
 		ui.Div(ui.Style(ui.Width(16), ui.ItemsCenter),
 			ui.If(p.selected, ui.Icon(ui.IconCheck, 14))),
 		ui.Text(p.label, ui.FontSize(14)),
 	)
+	return ui.Div(nodes...)
 }

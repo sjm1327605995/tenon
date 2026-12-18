@@ -41,12 +41,17 @@ func addToast(title, desc string, v AlertVariant) {
 }
 
 func removeToast(id int) {
+	oldLen := len(toastState.items)
 	out := toastState.items[:0]
 	for _, it := range toastState.items {
 		if it.id != id {
 			out = append(out, it)
 		}
 	}
+	if len(out) == oldLen {
+		return
+	}
+	clear(toastState.items[len(out):])
 	toastState.items = out
 	if toastState.bump != nil {
 		toastState.bump()
@@ -66,7 +71,8 @@ func toaster(_ struct{}) *ui.Node {
 	if len(toastState.items) == 0 {
 		return nil
 	}
-	stack := []*ui.Node{ui.Style(ui.Absolute, ui.Bottom(20), ui.Right(20),
+	maxW := max(float32(0), ui.Viewport().W-40)
+	stack := []*ui.Node{ui.Style(ui.Absolute, ui.Bottom(20), ui.Right(20), ui.MaxWidth(maxW),
 		ui.Column, ui.Gap(10), ui.ItemsEnd)}
 	for _, it := range toastState.items {
 		item := it
@@ -97,7 +103,8 @@ func toastView(p toastViewProps) *ui.Node {
 	if p.item.variant == AlertDestructive {
 		fg, border = th.Destructive, th.Destructive
 	}
-	kids := []*ui.Node{ui.Style(ui.Column, ui.Gap(4), ui.Padding(14), ui.MinWidth(240),
+	minW := min(float32(240), max(float32(0), ui.Viewport().W-40))
+	kids := []*ui.Node{ui.Style(ui.Column, ui.Gap(4), ui.Padding(14), ui.MinWidth(minW), ui.MaxWidth(max(float32(0), ui.Viewport().W-40)),
 		ui.Bg(th.Popover), ui.TextColor(fg), ui.Border(1, border), ui.Radius(th.Radius))}
 	kids = append(kids, ui.Text(p.item.title, ui.FontSize(14)))
 	if p.item.desc != "" {
