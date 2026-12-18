@@ -188,7 +188,7 @@ shadcn: type FieldProps struct { Label string Description string Error string }
 shadcn: type FormField struct { Name string Label string Description string Initial string Validate func(value string) string Control func(value string, onChange func(string)) *ui.Node }
 shadcn: type FormProps struct { Fields []FormField SubmitLabel string OnSubmit func(values map[string]string) }
 shadcn: type InputGroupProps struct { Value string OnChange func(string) Placeholder string Leading *ui.Node Trailing *ui.Node }
-shadcn: type InputOTPProps struct { Length int Value string OnChange func(string) }
+shadcn: type InputOTPProps struct { Length int Value string Disabled bool OnChange func(string) }
 shadcn: type InputProps struct { Value string OnChange func(string) Placeholder string Disabled bool Bind values.Bind[string] }
 shadcn: type ItemProps struct { Media *ui.Node Title string Description string Trailing *ui.Node OnClick func() }
 shadcn: type LineChartProps struct { Data []float32 Width, Height float32 Area bool }
@@ -210,7 +210,7 @@ shadcn: type SidebarItem struct { Label string Icon *ui.Node Active bool OnClick
 shadcn: type SidebarProps struct { Header *ui.Node Groups []SidebarGroup Footer *ui.Node Collapsed bool Width float32 }
 shadcn: type Size int
 shadcn: type SkeletonProps struct{ Width, Height float32 }
-shadcn: type SliderProps struct { Value, Min, Max float32 OnChange func(float32) }
+shadcn: type SliderProps struct { Value, Min, Max float32 Step float32 OnChange func(float32) }
 shadcn: type SpinnerProps struct { Size float32 Color ui.Color }
 shadcn: type SwitchProps struct { Checked bool OnChange func(bool) Disabled bool }
 shadcn: type TabsProps struct { Tabs []string Active int OnChange func(int) }
@@ -450,6 +450,7 @@ ui: func (r *BackendRuntime) PointerInteractive(x, y float32) bool
 ui: func (r *BackendRuntime) Resize(w, h int, scale float32)
 ui: func (r *BackendRuntime) Size() (w, h int)
 ui: func (r *BackendRuntime) WantsNextFrame(layoutMoving bool) bool
+ui: func (r *FocusRef) Focus()
 ui: func (r *Scene3DPluginRegistry) Build(scene *NativeScene3D) (*Scene3DRuntime, error)
 ui: func (r *Scene3DPluginRegistry) MustBuild(scene *NativeScene3D) *Scene3DRuntime
 ui: func (r *Scene3DPluginRegistry) RegisterAdapter(adapter Scene3DAdapter)
@@ -611,6 +612,8 @@ ui: func OnClick(fn func()) *Node
 ui: func OnContextMenu(fn func(x, y float32)) *Node
 ui: func OnDrag(fn func(dx, dy float32)) *Node
 ui: func OnHover(fn func(bool)) *Node
+ui: func OnKeyDown(fn func(InputKey) bool) *Node
+ui: func OnPointerDown(fn func(x, y float32)) *Node
 ui: func OnPress(fn func(bool)) *Node
 ui: func OnSubmit(fn func(value string)) *Node
 ui: func Opacity(v float32) StyleOpt
@@ -681,6 +684,7 @@ ui: func UseElapsed() float32
 ui: func UseElapsedActive(active bool) float32
 ui: func UseEnterTransition(durationMs float32) float32
 ui: func UseEscape(active bool, fn func())
+ui: func UseFocus() (*Node, func())
 ui: func UseInteraction() (hovered, pressed bool, attrs *Node)
 ui: func UseMeasure() (*Node, Rect)
 ui: func UseMemo[T any](create func() T, deps ...any) T
@@ -735,6 +739,7 @@ ui: type Context[T any] struct{}
 ui: type CursorRole uint8
 ui: type Easing func(float32) float32
 ui: type Fiber struct{}
+ui: type FocusRef struct{}
 ui: type FontFace interface { Measure(s string, lineH float64) float32 Metrics() (ascent float32, fauxBold, fauxItalic bool) }
 ui: type Game3DComponent interface { Update(time.Duration) Close() }
 ui: type Game3DNodeKind uint8

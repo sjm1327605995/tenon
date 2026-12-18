@@ -32,7 +32,7 @@
   {
     "category": "Form",
     "name": "InputOTP",
-    "description": "分段数字验证码输入，自动限制长度与字符。",
+    "description": "分段数字验证码输入，自动限制长度与字符，支持禁用。",
     "code": "shadcn.InputOTP(shadcn.InputOTPProps{\n    Length: 6, Value: code, OnChange: setCode,\n})"
   },
   {
@@ -74,7 +74,7 @@
   {
     "category": "Form",
     "name": "Slider",
-    "description": "支持指针拖动的范围输入。",
+    "description": "支持拖动、轨道点击、方向键和可选步长。",
     "code": "shadcn.Slider(shadcn.SliderProps{\n    Min: 0, Max: 100, Value: volume, OnChange: setVolume,\n})"
   },
   {

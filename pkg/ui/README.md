@@ -79,7 +79,7 @@ ui.Memo(Card, CardProps{Title: "Hello", OnPick: pick})  // bails out if props ar
 | `Fragment(...)` | groups children without a box |
 | `Portal(...)` | renders to a top-level overlay (modals, tooltips) |
 
-Attributes (passed alongside children, any order): `Class`, `Id`, `Key`, `OnClick`, `OnHover(func(bool))`, `OnDrag(func(dx,dy float32))`, `Value`, `OnChange(func(string))`, `Placeholder`, `Src`, and `Style(...)`.
+Attributes (passed alongside children, any order): `Class`, `Id`, `Key`, `OnClick`, `OnPointerDown(func(x,y))`, `OnKeyDown(func(key) bool)`, `OnHover(func(bool))`, `OnDrag(func(dx,dy float32))`, `Value`, `OnChange(func(string))`, `Placeholder`, `Src`, and `Style(...)`. `OnKeyDown` returns whether it consumed the key. Use `UseFocus()` to attach a focus handle and request focus programmatically.
 
 Helpers: `If(cond, node)` conditional; nil children are ignored.
 

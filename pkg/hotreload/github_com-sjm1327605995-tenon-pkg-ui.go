@@ -314,6 +314,9 @@ func init() {
 		"WidthValue":                 reflect.ValueOf(ui.WidthValue),
 		"Pct":                        reflect.ValueOf(ui.Pct[float32]),
 		"Px":                         reflect.ValueOf(ui.Px[float32]),
+		"OnKeyDown":                  reflect.ValueOf(ui.OnKeyDown),
+		"OnPointerDown":              reflect.ValueOf(ui.OnPointerDown),
+		"UseFocus":                   reflect.ValueOf(ui.UseFocus),
 
 		// type definitions
 		"AccessibilityNode":         reflect.ValueOf((*ui.AccessibilityNode)(nil)),
@@ -343,6 +346,7 @@ func init() {
 		"Layer":                     reflect.ValueOf((*ui.Layer)(nil)),
 		"LayerTransform":            reflect.ValueOf((*ui.LayerTransform)(nil)),
 		"Length":                    reflect.ValueOf((*ui.Length)(nil)),
+		"FocusRef":                  reflect.ValueOf((*ui.FocusRef)(nil)),
 		"Light3DProps":              reflect.ValueOf((*ui.Light3DProps)(nil)),
 		"Material3DProps":           reflect.ValueOf((*ui.Material3DProps)(nil)),
 		"Mesh3DProps":               reflect.ValueOf((*ui.Mesh3DProps)(nil)),

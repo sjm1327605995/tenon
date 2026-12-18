@@ -8,6 +8,8 @@ All notable changes to Tenon are documented here. The project is pre-1.0; public
 
 - Complete Yoga layout style API with generic `Px` / `Pct`, Auto/Unset, all enums, logical edges and every supported length family; see `docs/YOGA_CSS.md`.
 - `pkg/icons` with 2181 pinned Lucide names, native Tenon geometry and retained ISC/Feather MIT licenses.
+- Programmatic focus through `UseFocus` / `FocusRef`, plus `OnPointerDown` and handled `OnKeyDown` input attributes for custom controls.
+- Slider `Step`, track clicking and keyboard navigation; InputOTP `Disabled`; expanded overlay focus restoration and keyboard interaction across Select, Combobox, menus and pickers.
 - `example/docs`: the complete documentation UI implemented in Tenon, with 59 component entries, icon search, themes and a composable Yoga playground covering main axis, justification, item/line alignment, RTL, box sizing, padding, gaps and wrapping. Native and compressed-WASM builds share the same application.
 - GitHub Pages workflow that tests and builds the Tenon documentation application instead of maintaining a separate HTML component implementation.
 - Versioned 3D plugins with exact adapter matching, payload validation and capability queries.

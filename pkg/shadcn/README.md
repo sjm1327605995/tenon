@@ -37,7 +37,7 @@ For common text-only controls, `TextField(value, onChange).Placeholder("Email")`
 | `Checkbox` | controlled |
 | `Switch` | controlled, immediate checked-state feedback |
 | `RadioGroup` | controlled, from `Options []string` |
-| `Slider` | controlled, draggable |
+| `Slider` | controlled, draggable, track click and keyboard navigation with optional `Step` |
 | `Progress` | 0..1 |
 | `Separator` | horizontal/vertical |
 | `Skeleton` | pulsing placeholder |
@@ -72,7 +72,7 @@ For common text-only controls, `TextField(value, onChange).Placeholder("Email")`
 | `AlertDialog` | confirmation dialog with cancel/action callbacks |
 | `Drawer` | bottom drawer with focus trap and transition |
 | `ButtonGroup` | connected segmented buttons |
-| `InputGroup` / `InputOTP` | adorned input and segmented numeric code input |
+| `InputGroup` / `InputOTP` | adorned input and segmented numeric code input with disabled support |
 | `Field` / `Form` | descriptions, validation and structured submission |
 | `Item` / `Empty` / `Kbd` | list item, empty state and keyboard-key primitives |
 | `Typography` | headings, body, lead, muted, blockquote and inline code |

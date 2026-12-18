@@ -24,7 +24,7 @@ window.TENON_COMPONENTS = (() => {
     Trailing: shadcn.Kbd("Ctrl+K"),
     Placeholder: "Search…",
 })`);
-  add("Form", "InputOTP", "分段数字验证码输入，自动限制长度与字符。", `shadcn.InputOTP(shadcn.InputOTPProps{
+  add("Form", "InputOTP", "分段数字验证码输入，自动限制长度与字符，支持禁用。", `shadcn.InputOTP(shadcn.InputOTPProps{
     Length: 6, Value: code, OnChange: setCode,
 })`);
   add("Form", "Label", "表单标签，支持静态字符串和响应式文本。", `shadcn.Label("Email")`);
@@ -52,7 +52,7 @@ window.TENON_COMPONENTS = (() => {
     Options: []string{"Light", "Dark"},
     Value: mode, OnChange: setMode,
 })`);
-  add("Form", "Slider", "支持指针拖动的范围输入。", `shadcn.Slider(shadcn.SliderProps{
+  add("Form", "Slider", "支持拖动、轨道点击、方向键和可选步长。", `shadcn.Slider(shadcn.SliderProps{
     Min: 0, Max: 100, Value: volume, OnChange: setVolume,
 })`);
   add("Form", "Select", "受控下拉选择，长列表滚动并自动保持在视口内。", `shadcn.Select(shadcn.SelectProps{
