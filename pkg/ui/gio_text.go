@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"math"
 	"sync"
 
 	"gioui.org/f32"
@@ -121,8 +122,14 @@ func (f *gioFont) Metrics() (float32, bool, bool) {
 const fauxBoldMinWeight = 600
 
 // fauxBoldWidth 是合成粗体的描边宽度：在填充之外再描一圈，让字形整体变粗。
-// 取字号的比例，这样各字号下的观感一致。
-func fauxBoldWidth(px float32) float32 { return px / 22 }
+// 取字号的克制比例，避免在 WebGL/WASM 矢量光栅化下笔画过粗发糊。
+func fauxBoldWidth(px float32) float32 {
+	w := px / 32
+	if w < 0.45 {
+		return 0.45
+	}
+	return w
+}
 
 // fauxItalicShear 是合成斜体的倾角（弧度，约 12 度），与常见字体的斜角接近。
 // 注意 gio 的 Shear 收的是弧度（内部取 tan），不是斜率。
@@ -148,7 +155,8 @@ func drawGioText(ops *op.Ops, f *gioFont, s string, c Color, x, y float32, fauxB
 	if len(glyphs) == 0 {
 		return
 	}
-	aff := gioOffset(x, y+f.ascent)
+	// 对齐到物理像素网格，减少居中布局与非整数缩放下 WebGL/WASM 文本的亚像素发虚。
+	aff := gioOffset(float32(math.Round(float64(x))), float32(math.Round(float64(y+f.ascent))))
 	if fauxItalic {
 		// 必须「先在字形坐标里剪切、再平移」：Mul 是矩阵乘（A.Mul(B) = 先 B 后 A），
 		// 写反了剪切就作用在屏幕坐标上，整行字会被 y 推着横向平移而不是倾斜。

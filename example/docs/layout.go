@@ -77,7 +77,12 @@ func (a *docsApp) layoutPage() *ui.Node {
 		if i == 3 {
 			width = 110
 		}
-		itemStyle := []ui.StyleOpt{ui.Width(width), ui.Radius(10), ui.Bg(theme.Accent), ui.ItemsCenter, ui.JustifyCenter}
+		itemStyle := []ui.StyleOpt{
+			ui.Width(width), ui.Radius(10),
+			ui.Bg(theme.Card), ui.Border(1, theme.Border),
+			ui.Shadow(ui.Color{A: 18}, 0, 1, 3, 0),
+			ui.ItemsCenter, ui.JustifyCenter,
+		}
 		if i != 1 || a.playSelf != "stretch" {
 			itemStyle = append(itemStyle, ui.Height(size))
 		}
