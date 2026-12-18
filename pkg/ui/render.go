@@ -1069,20 +1069,60 @@ func paintSelf(p painter, rn *renderNode) {
 
 }
 
-func drawScrollbar(p painter, rn *renderNode) {
+func scrollbarGeometry(rn *renderNode) (track, thumb Rect, ok bool) {
+	if rn == nil || !rn.scroll || rn.contentH <= rn.bounds.H || rn.bounds.H <= 0 || rn.bounds.W <= 0 {
+		return Rect{}, Rect{}, false
+	}
 	b := rn.bounds
-	track := b.H
-	thumb := track * b.H / rn.contentH
-	if thumb < 24 {
-		thumb = 24
+	hitW := min(10*uiScale, b.W)
+	track = Rect{X: b.X + b.W - hitW, Y: b.Y, W: hitW, H: b.H}
+	thumbH := b.H * b.H / rn.contentH
+	minThumb := 24 * uiScale
+	if thumbH < minThumb {
+		thumbH = min(minThumb, b.H)
 	}
 	maxScroll := rn.contentH - b.H
 	var t float32
 	if maxScroll > 0 {
-		t = rn.scrollY / maxScroll
+		t = clampf(rn.scrollY/maxScroll, 0, 1)
 	}
-	ty := b.Y + t*(track-thumb)
-	p.FillRect(b.X+b.W-6, ty, 4, thumb, 2, Color{0, 0, 0, 90})
+	ty := b.Y + t*(b.H-thumbH)
+	thumb = Rect{X: track.X, Y: ty, W: hitW, H: thumbH}
+	return track, thumb, true
+}
+
+func scrollbarColor(rn *renderNode, dragging bool) Color {
+	base := LightTheme.MutedForeground
+	if rn != nil {
+		for f := rn.owner; f != nil; f = f.parent {
+			if f.typ == typeProvider && f.ctxID == themeContext.id {
+				if th, ok := f.ctxValue.(Theme); ok {
+					base = th.MutedForeground
+				}
+				break
+			}
+		}
+	}
+	if dragging {
+		return base.Alpha(0.65)
+	}
+	return base.Alpha(0.38)
+}
+
+func drawScrollbar(p painter, rn *renderNode) {
+	_, thumb, ok := scrollbarGeometry(rn)
+	if !ok {
+		return
+	}
+	b := rn.bounds
+	g := rn.ownerGame()
+	dragging := g != nil && g.scrollDrag == rn
+	w := 4 * uiScale
+	if dragging {
+		w = 6 * uiScale
+	}
+	margin := 2 * uiScale
+	p.FillRect(b.X+b.W-w-margin, thumb.Y, w, thumb.H, w/2, scrollbarColor(rn, dragging))
 }
 
 func paintInput(p painter, rn *renderNode) {
@@ -1195,6 +1235,16 @@ func clampi(v, lo, hi int) int {
 	return v
 }
 
+func clampf(v, lo, hi float32) float32 {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
 // caretFromX 把绝对屏幕 x 映射到单行输入内最近的字节偏移（在 rune 边界上）。
 func (rn *renderNode) caretFromX(px float32) int {
 	if rn.face == nil || rn.value == "" {
@@ -1253,6 +1303,51 @@ func (rn *renderNode) caretAt(px, py float32) int {
 		return rn.caretFromPoint(px, py)
 	}
 	return rn.caretFromX(px)
+}
+
+func (rn *renderNode) multilineSpans(val string) []wrapSpan {
+	var padL float32
+	if rn.yn != nil {
+		padL = rn.yn.LayoutPadding(yoga.EdgeLeft)
+	}
+	return wrapSpans(val, rn.face, rn.lineH, rn.bounds.W-padL*2)
+}
+
+func (rn *renderNode) caretLineBounds(val string, caret int) (int, int) {
+	spans := rn.multilineSpans(val)
+	if len(spans) == 0 {
+		return 0, len(val)
+	}
+	for _, sp := range spans {
+		if caret <= sp.end {
+			return sp.start, sp.end
+		}
+	}
+	last := spans[len(spans)-1]
+	return last.start, last.end
+}
+
+func (rn *renderNode) caretMoveVertical(val string, caret int, deltaRow int) int {
+	spans := rn.multilineSpans(val)
+	if len(spans) == 0 {
+		return caret
+	}
+	row := len(spans) - 1
+	for i, sp := range spans {
+		if caret <= sp.end {
+			row = i
+			break
+		}
+	}
+	nextRow := row + deltaRow
+	if nextRow < 0 {
+		return 0
+	}
+	if nextRow >= len(spans) {
+		return len(val)
+	}
+	relX := spans[row].xInSpan(caret, rn.face, rn.lineH, 0)
+	return spans[nextRow].offsetInSpan(relX, rn.face, rn.lineH)
 }
 
 func (rn *renderNode) ownerGame() *game {

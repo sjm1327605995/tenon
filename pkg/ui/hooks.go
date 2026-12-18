@@ -151,6 +151,17 @@ func UseRef[T any](initial T) *T {
 	return raw.(*refHook).value.(*T)
 }
 
+// UseToggle manages a boolean state and returns (value, toggle, setValue).
+// Useful for dialogs, drawers, sidebars, and collapsible sections without
+// writing manual toggle closures on every render.
+func UseToggle(initial bool) (bool, func(), func(bool)) {
+	val, setVal := UseState(initial)
+	cur := UseRef(val)
+	*cur = val
+	toggle := UseCallback(func() { setVal(!*cur) })
+	return val, toggle, setVal
+}
+
 func depsEqual(a, b []any) bool {
 	if len(a) != len(b) {
 		return false

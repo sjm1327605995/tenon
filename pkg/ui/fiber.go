@@ -285,6 +285,9 @@ func unmount(f *Fiber) {
 			if g.dragging == rn {
 				g.dragging = nil
 			}
+			if g.scrollDrag == rn {
+				g.scrollDrag = nil
+			}
 			if rn.parent != nil {
 				rn.parent.hover.children[0].Delete(rn.index)
 				rn.parent.hover.children[1].Delete(rn.index)

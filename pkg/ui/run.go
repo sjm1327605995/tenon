@@ -37,9 +37,12 @@ type game struct {
 	hoverCount     int
 	maxLevel       uint32
 
-	dragging             *renderNode
-	dragLastX, dragLastY float32
-	pressedNode          *renderNode
+	dragging               *renderNode
+	dragLastX, dragLastY   float32
+	scrollDrag             *renderNode
+	scrollDragStartY       float32
+	scrollDragStartScrollY float32
+	pressedNode            *renderNode
 	inputSelecting       bool
 
 	hoverX, hoverY  float32 // 上次计算悬停链时的光标位置（用于空闲时跳过重算）
@@ -144,7 +147,7 @@ func (g *game) dispose() {
 	g.hoverReady = false
 	g.hoverHit, g.hoverHitValid = nil, false
 	g.hoverCount, g.maxLevel = 0, 0
-	g.focusedFiber, g.dragging, g.pressedNode = nil, nil, nil
+	g.focusedFiber, g.dragging, g.scrollDrag, g.pressedNode = nil, nil, nil, nil
 	g.focusVisible = false
 	g.structureClean, g.portalsClean = false, false
 	g.hasLayoutAnim = false
@@ -397,65 +400,69 @@ func (g *game) handleInput() {
 	if input.MouseJustPressed(btnLeft) {
 		x, y := input.Cursor()
 		n := g.interactiveHit(x, y)
-		// 聚焦：命中 input 则聚焦；单击定位光标并开始拖选，双击选词，三击选全部
-		if n != nil && n.kind == rnInput {
-			g.setFocus(n, true)
-			c := n.caretAt(x, y)
-			now := time.Now()
-			if absf(x-g.lastClickX) < 4 && absf(y-g.lastClickY) < 4 && now.Sub(g.lastClickAt) < 400*time.Millisecond {
-				g.clickCount++
-			} else {
-				g.clickCount = 1
-			}
-			if g.clickCount > 3 {
-				g.clickCount = 1
-			}
-			g.lastClickAt, g.lastClickX, g.lastClickY = now, x, y
-			switch g.clickCount {
-			case 2: // 双击选词
-				n.selAnchor, n.caretPos = wordAt(n.value, c)
-				g.inputSelecting = false
-			case 3: // 三击选全部
-				n.selAnchor, n.caretPos = 0, len(n.value)
-				g.inputSelecting = false
-			default:
-				n.caretPos, n.selAnchor = c, c
-				g.inputSelecting = true
-			}
-		} else {
-			g.focusClicked(n)
+		if g.tryStartScrollbarDrag(n, x, y) {
 			g.clickCount = 0
-		}
-		// 按压开始：向上找第一个 onPress
-		for c := n; c != nil; c = c.parent {
-			if c.onPress != nil {
-				g.pressedNode = c
-				c.onPress(true)
-				break
+		} else {
+			// 聚焦：命中 input 则聚焦；单击定位光标并开始拖选，双击选词，三击选全部
+			if n != nil && n.kind == rnInput {
+				g.setFocus(n, true)
+				c := n.caretAt(x, y)
+				now := time.Now()
+				if absf(x-g.lastClickX) < 4 && absf(y-g.lastClickY) < 4 && now.Sub(g.lastClickAt) < 400*time.Millisecond {
+					g.clickCount++
+				} else {
+					g.clickCount = 1
+				}
+				if g.clickCount > 3 {
+					g.clickCount = 1
+				}
+				g.lastClickAt, g.lastClickX, g.lastClickY = now, x, y
+				switch g.clickCount {
+				case 2: // 双击选词
+					n.selAnchor, n.caretPos = wordAt(n.value, c)
+					g.inputSelecting = false
+				case 3: // 三击选全部
+					n.selAnchor, n.caretPos = 0, len(n.value)
+					g.inputSelecting = false
+				default:
+					n.caretPos, n.selAnchor = c, c
+					g.inputSelecting = true
+				}
+			} else {
+				g.focusClicked(n)
+				g.clickCount = 0
 			}
-		}
-		// 拖拽开始：向上找第一个 onDrag
-		for c := n; c != nil; c = c.parent {
-			if c.onDrag != nil {
-				g.dragging = c
-				g.dragLastX, g.dragLastY = float32(x), float32(y)
-				break
-			}
-		}
-		// 按下坐标：向上找第一个 onPointerDown；若已命中更内层的 onDrag（如滑块拇指），不抢占拖拽。
-		if g.dragging == nil {
+			// 按压开始：向上找第一个 onPress
 			for c := n; c != nil; c = c.parent {
-				if c.onPointerDown != nil {
-					c.onPointerDown((float32(x)-c.bounds.X)/uiScale, (float32(y)-c.bounds.Y)/uiScale)
+				if c.onPress != nil {
+					g.pressedNode = c
+					c.onPress(true)
 					break
 				}
 			}
-		}
-		// 点击冒泡：从命中节点向上找第一个 onClick
-		for c := n; c != nil; c = c.parent {
-			if c.onClick != nil {
-				c.onClick()
-				break
+			// 拖拽开始：向上找第一个 onDrag
+			for c := n; c != nil; c = c.parent {
+				if c.onDrag != nil {
+					g.dragging = c
+					g.dragLastX, g.dragLastY = float32(x), float32(y)
+					break
+				}
+			}
+			// 按下坐标：向上找第一个 onPointerDown；若已命中更内层的 onDrag（如滑块拇指），不抢占拖拽。
+			if g.dragging == nil {
+				for c := n; c != nil; c = c.parent {
+					if c.onPointerDown != nil {
+						c.onPointerDown((float32(x)-c.bounds.X)/uiScale, (float32(y)-c.bounds.Y)/uiScale)
+						break
+					}
+				}
+			}
+			// 点击冒泡：从命中节点向上找第一个 onClick
+			for c := n; c != nil; c = c.parent {
+				if c.onClick != nil {
+					c.onClick()
+					break
+				}
 			}
 		}
 	}
@@ -607,8 +614,62 @@ func (g *game) activateFocused() bool {
 	return false
 }
 
-// updateDrag 按住左键时逐帧把屏幕位移交给拖拽目标，松开则结束。
+// tryStartScrollbarDrag 检查左键是否点中某个可滚动祖先的滚动条区域。
+// 命中滑块时直接开始拖拽；命中轨道空白时跳转到点击位置并继续拖拽。
+func (g *game) tryStartScrollbarDrag(hit *renderNode, x, y float32) bool {
+	for c := hit; c != nil; c = c.parent {
+		track, thumb, ok := scrollbarGeometry(c)
+		if !ok || !track.contains(x, y) {
+			continue
+		}
+		g.scrollDrag = c
+		g.scrollDragStartY = y
+		if !thumb.contains(x, y) {
+			travel := track.H - thumb.H
+			maxScroll := c.contentH - c.bounds.H
+			if travel > 0 && maxScroll > 0 {
+				t := clampf((y-track.Y-thumb.H/2)/travel, 0, 1)
+				c.scrollY = t * maxScroll
+				g.needsLayout = true
+				g.boundsDirty = true
+			}
+		}
+		g.scrollDragStartScrollY = c.scrollY
+		g.visualVersion++
+		return true
+	}
+	return false
+}
+
+// updateDrag 按住左键时逐帧把屏幕位移交给滚动条或拖拽目标，松开则结束。
 func (g *game) updateDrag() {
+	if g.scrollDrag != nil {
+		if !input.MousePressed(btnLeft) {
+			g.scrollDrag = nil
+			g.visualVersion++
+			return
+		}
+		rn := g.scrollDrag
+		track, thumb, ok := scrollbarGeometry(rn)
+		if !ok {
+			g.scrollDrag = nil
+			return
+		}
+		travel := track.H - thumb.H
+		maxScroll := rn.contentH - rn.bounds.H
+		if travel > 0 && maxScroll > 0 {
+			_, y := input.Cursor()
+			dy := y - g.scrollDragStartY
+			next := clampf(g.scrollDragStartScrollY+dy/travel*maxScroll, 0, maxScroll)
+			if next != rn.scrollY {
+				rn.scrollY = next
+				g.needsLayout = true
+				g.boundsDirty = true
+				g.visualVersion++
+			}
+		}
+		return
+	}
 	if g.dragging == nil {
 		return
 	}
@@ -784,12 +845,34 @@ func (g *game) editFocusedInput() {
 		}
 		afterMove()
 	}
+	if rn.multiline && repeatKey(keyUp) {
+		if hasSel() && !shift {
+			caret = selLo()
+		}
+		caret = rn.caretMoveVertical(val, caret, -1)
+		afterMove()
+	}
+	if rn.multiline && repeatKey(keyDown) {
+		if hasSel() && !shift {
+			caret = selHi()
+		}
+		caret = rn.caretMoveVertical(val, caret, 1)
+		afterMove()
+	}
 	if input.KeyJustPressed(keyHome) {
-		caret = 0
+		if rn.multiline && !ctrl {
+			caret, _ = rn.caretLineBounds(val, caret)
+		} else {
+			caret = 0
+		}
 		afterMove()
 	}
 	if input.KeyJustPressed(keyEnd) {
-		caret = len(val)
+		if rn.multiline && !ctrl {
+			_, caret = rn.caretLineBounds(val, caret)
+		} else {
+			caret = len(val)
+		}
 		afterMove()
 	}
 	submit := false
